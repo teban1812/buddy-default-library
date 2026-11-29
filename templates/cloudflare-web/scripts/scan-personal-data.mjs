@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// The personal-data scan (standard SEC-8, no real person's data in the repository). Born with the project from Buddy's default library.
+// The personal-data scan (standard SEC-8, no people's data kept as records in the repository). Born with the project from Buddy's default library.
 // It looks for emails outside the reserved domains, phone numbers, national identity numbers (Costa Rica's cédula) and card numbers
 // that pass the Luhn check, in the files git holds (.gitignore is respected; binaries, lock files, node_modules and dist are skipped).
+// Not in work documents: Markdown files, and text documents under docs/, may name who wrote, approved or is named in them, with their
+// work contacts; the scan reads code and data files (JSON, CSV, SQL, ...) everywhere, docs/ included, where people's data would be a record.
 //
 //   node scripts/scan-personal-data.mjs [<file> ...]            the repository's files, or the ones named (npm run scan, CI)
 //   node scripts/scan-personal-data.mjs --staged                what is staged, as it will be committed (the pre-commit hook)
@@ -17,6 +19,10 @@ import path from 'node:path';
 
 const ALLOW_FILE = '.personal-data-allow.json';
 const ME = 'node scripts/scan-personal-data.mjs';
+// Work documents, which may name their authors (SEC-8 forbids records of people): Markdown anywhere, and under the root docs/
+// folder every file but a data file; a data file is a record wherever it is, so the scan reads it under docs/ too.
+const DATA = /\.(csv|tsv|jsonl?|sql|xml|ya?ml)$/i;
+const isDocument = f => /\.md$/i.test(f) || (/^docs\//i.test(f) && !DATA.test(f));
 const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|packages\.lock\.json|bun\.lockb?)$|\.lock$/;
 
 const git = (args, input) => spawnSync('git', args, { encoding: 'buffer', maxBuffer: 1 << 30, ...(input !== undefined ? { input } : {}) });
@@ -93,7 +99,7 @@ function scan({ staged, named }) {
   const allow = new Map(readAllow(allowText).map(e => [e.path, e]));
   const findings = [], changed = [];
   for (const f of files) {
-    if (SKIP.test(f)) continue;
+    if (SKIP.test(f) || isDocument(f)) continue;
     let buf;
     if (staged) { const r = git(['show', `:./${f}`]); if (r.status !== 0) continue; buf = r.stdout; }
     else if (fs.existsSync(f) && fs.statSync(f).isFile()) buf = fs.readFileSync(f);
@@ -108,7 +114,7 @@ function scan({ staged, named }) {
   }
   if (!findings.length) { process.stdout.write(`No personal data found in ${files.length} file${files.length === 1 ? '' : 's'} (standard SEC-8).\n`); return 0; }
   const width = Math.max(...findings.map(x => `${x.file}:${x.line}`.length));
-  const out = ['Personal data found (standard SEC-8: no real person\'s data in the repository):',
+  const out = ['Personal data found (standard SEC-8: no people\'s data kept as records in code or data files):',
     ...findings.map(x => `  ${`${x.file}:${x.line}`.padEnd(width)}  ${x.kind} (${x.shown})`),
     ...changed.map(f => `  ${f} changed since its exception was approved, so it is scanned again.`),
     '',

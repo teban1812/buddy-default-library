@@ -84,6 +84,64 @@ test('before a commit: what is staged is refused, the allowlist entry lets it th
   assert.match(changed.stderr, /tests\/fixtures\/customer\.json:7 +an email address/);
 });
 
+test('a work document (Markdown anywhere, a text document under docs/) may name people and their work email; code and data files may not, docs/ included', () => {
+  const dir = repo();
+  const author = `Written by Ana Rojas Mora (${email}), approved by the board.`;
+  fs.mkdirSync(path.join(dir, 'docs', 'inputs'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'exports'));
+  fs.mkdirSync(path.join(dir, 'src', 'docs'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'policies'));
+  fs.writeFileSync(path.join(dir, 'policies', 'travel.md'), `# Travel policy\n\n${author}\n`);
+  fs.writeFileSync(path.join(dir, 'README.MD'), `${author}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'minutes.md'), `Present: ${author}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'notes.txt'), `${author}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'inputs', 'regulation.txt'), `${author}\n`);
+  const documents = scan(dir);
+  assert.equal(documents.status, 0, documents.stderr);
+  const named = scan(dir, 'policies/travel.md', 'docs/minutes.md', 'docs/notes.txt');
+  assert.equal(named.status, 0, named.stderr);
+
+  fs.writeFileSync(path.join(dir, 'src', 'owner.ts'), `const owner = '${email}';\n`);
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'people.json'), `[{ "email": "${email}" }]\n`);
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'people.csv'), `name,email\nAna Rojas Mora,${email}\n`);
+  fs.writeFileSync(path.join(dir, 'src', 'docs.json'), `{ "email": "${email}" }\n`);
+  fs.writeFileSync(path.join(dir, 'src', 'docs', 'people.json'), `{ "email": "${email}" }\n`);
+  fs.writeFileSync(path.join(dir, 'notes.mdx'), `${author}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'inputs', 'signatures.csv'), `name,email\nAna Rojas Mora,${email}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'exports', 'people.csv'), `name,email\nAna Rojas Mora,${email}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'exports', 'staff.TSV'), `name\temail\nAna Rojas Mora\t${email}\n`);
+  fs.writeFileSync(path.join(dir, 'docs', 'data.json'), `{ "email": "${email}" }\n`);
+  const r = scan(dir);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  for (const file of ['src/owner.ts:1', 'tests/fixtures/people.json:1', 'tests/fixtures/people.csv:2', 'src/docs.json:1', 'src/docs/people.json:1', 'notes.mdx:1',
+    'docs/inputs/signatures.csv:2', 'docs/exports/people.csv:2', 'docs/exports/staff.TSV:2', 'docs/data.json:1'])
+    assert.match(r.stderr, new RegExp(`${file.replace(/\./g, '\\.')} +an email address`));
+  assert.doesNotMatch(r.stderr, /travel\.md|README\.MD|minutes\.md|notes\.txt|regulation\.txt/);
+  const one = scan(dir, 'docs/exports/people.csv');
+  assert.equal(one.status, 1, one.stdout + one.stderr);
+});
+
+test('before a commit: a Markdown document naming its author passes, a fixture with the same email is refused', () => {
+  const dir = repo();
+  fs.mkdirSync(path.join(dir, '.githooks'));
+  fs.copyFileSync(path.join(PROJECT, '.githooks', 'pre-commit'), path.join(dir, '.githooks', 'pre-commit'));
+  fs.chmodSync(path.join(dir, '.githooks', 'pre-commit'), 0o755);
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  fs.copyFileSync(SCAN, path.join(dir, 'scripts', 'scan-personal-data.mjs'));
+  fs.mkdirSync(path.join(dir, 'docs'));
+  fs.writeFileSync(path.join(dir, 'docs', 'minutes.md'), `Present: Ana Rojas Mora (${email}).\n`);
+  git(dir, 'config', 'core.hooksPath', '.githooks');
+  git(dir, 'add', 'docs/minutes.md', 'scripts/scan-personal-data.mjs', '.githooks/pre-commit');
+  const passed = git(dir, 'commit', '-q', '-m', 'docs: add the minutes');
+  assert.equal(passed.status, 0, passed.stderr);
+
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'people.json'), `[{ "email": "${email}" }]\n`);
+  git(dir, 'add', 'tests/fixtures/people.json');
+  const refused = git(dir, 'commit', '-q', '-m', 'test: add people');
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /tests\/fixtures\/people\.json:1 +an email address/);
+});
+
 test('reserved domains, documentation numbers and everyday numbers pass', () => {
   const dir = repo();
   const lines = [

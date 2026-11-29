@@ -9,7 +9,7 @@ and a React + Vite + TypeScript web app (`web/`) tested with Vitest and Testing 
 
 - .NET SDK 10
 - Node.js 24 and npm
-- Semgrep and gitleaks, for the project's scans. Each tool, with the command that checks it, its minimum version and how to install it on Windows and on Mac, is in `docs/standards/dotnet-react/prerequisites.md`. `npm run prerequisites` checks them on this machine and names each tool missing or too old with the command that installs it here (winget on Windows, Homebrew on Mac); `npm run prerequisites -- --install` offers each install, one at a time, and runs it only after your yes (never in CI). `npm run setup` runs the check first and stops when something is missing.
+- Semgrep and gitleaks, for the project's scans. Each tool, with the command that checks it, its minimum version and how to install it on Windows, Mac and Linux, is in `docs/standards/dotnet-react/prerequisites.md`. `npm run prerequisites` checks them on this machine and names each tool missing or too old with the command that installs it here (winget on Windows, Homebrew on Mac, apt on Linux, with sudo unless it runs as root, or how to get it by hand where no package works); `npm run prerequisites -- --install` offers each install, one at a time, and runs it only after your yes (never in CI). `npm run setup` runs the check first and stops when something is missing.
 
 ## Setup and validation
 
@@ -22,7 +22,10 @@ npm run scan       # the personal-data scan, then the project's Semgrep rules, l
 
 ## Personal data
 
-No real person's data goes into the repository (SEC-8 in `docs/standards/`). `scripts/scan-personal-data.mjs` looks for emails
+No real people's data is kept as records in the repository (SEC-8 in `docs/standards/`): lists, spreadsheets, seeds, test
+data and exports hold invented people only. A work document may name who wrote, approved or is named in it and their work
+contacts (a work email): the scan does not read Markdown files nor the text documents under `docs/`; data files (JSON, CSV, SQL, …) it reads everywhere, `docs/` included.
+`scripts/scan-personal-data.mjs` looks, in code and data files (JSON, CSV, SQL, …), for emails
 outside the reserved domains (`example.com` and the like), phone numbers, national identity numbers (Costa Rica's cédula) and
 card numbers, and names each finding with its file and line. It runs in `npm run scan`, in the pipeline and before each commit
 (`npm run setup` makes git run `.githooks/pre-commit`, which scans what is staged). When a file must keep data that looks

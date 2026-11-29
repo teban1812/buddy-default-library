@@ -1,5 +1,6 @@
 // Tests of the prerequisites check, run by `npm run validate` with Node's own test runner. They use a made-up table and made-up
-// tools (small Node scripts that print a version): nothing is installed and no real tool is asked.
+// tools (small Node scripts that print a version): nothing is installed and no real tool is asked. They pass the same on Windows, a Mac
+// and Linux: every made-up row has a cell for each system, and what depends on the system is given as an argument.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -10,9 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { readTables, versionIn, meets, installCommand, install } from './check-prerequisites.mjs';
 
 const CHECK = fileURLToPath(new URL('./check-prerequisites.mjs', import.meta.url));
-const HEAD = '| Tool | How to check it | Minimum version | Windows (winget id) | Mac (Homebrew) | Needed for |\n| :-- | :-- | :-- | :-- | :-- | :-- |\n';
+const HEAD = '| Tool | How to check it | Minimum version | Windows (winget id) | Mac (Homebrew) | Linux (apt or download) | Needed for |\n| :-- | :-- | :-- | :-- | :-- | :-- | :-- |\n';
 const table = rows => `---\nlifecycle: birth\nset: p\n---\n# Prerequisites: p\n\nSome words for people.\n\n${HEAD}${rows.join('\n')}\n`;
-const row = (tool, check, min, win, mac) => `| ${tool} | \`${check}\` | ${min} | ${win} | ${mac} | something |`;
+const row = (tool, check, min, win, mac, linux = `apt \`${tool.toLowerCase().replace(/\W+/g, '-')}\``) => `| ${tool} | \`${check}\` | ${min} | ${win} | ${mac} | ${linux} | something |`;
 function project(rows, tools = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prerequisites-'));
   fs.mkdirSync(path.join(dir, 'docs', 'standards', 'p'), { recursive: true });
@@ -49,14 +50,35 @@ test('--install is refused in CI and when nobody is at a terminal, and installs 
 });
 
 test('the table is read by its column names, and its cells give the check, the minimum and the install command for each system', () => {
-  const dir = project([row('.NET SDK', 'dotnet --list-sdks', '10', '`Microsoft.DotNet.SDK.10`', 'cask `dotnet-sdk@10`'), row('Semgrep', 'semgrep --version', '1', 'none: install Python (`Python.Python.3.13`), then `pip install semgrep`', 'formula `semgrep`')]);
+  const dir = project([row('.NET SDK', 'dotnet --list-sdks', '10', '`Microsoft.DotNet.SDK.10`', 'cask `dotnet-sdk@10`', 'apt `dotnet-sdk-10.0`'), row('Semgrep', 'semgrep --version', '1', 'none: install Python (`Python.Python.3.13`), then `pip install semgrep`', 'formula `semgrep`', 'none: `sudo apt-get install -y pipx`, then `pipx install semgrep`')]);
   const [net, sem] = readTables(dir);
   assert.deepEqual([net.tool, net.check, net.min], ['.NET SDK', ['dotnet', '--list-sdks'], '10']);
   assert.deepEqual(installCommand(net, 'win32'), { command: 'winget install --id Microsoft.DotNet.SDK.10 -e' });
   assert.deepEqual(installCommand(net, 'darwin'), { command: 'brew install --cask dotnet-sdk@10' });
   assert.deepEqual(installCommand(sem, 'darwin'), { command: 'brew install semgrep' });
   assert.deepEqual(installCommand(sem, 'win32'), { byHand: 'install Python (Python.Python.3.13), then pip install semgrep' });
-  assert.match(installCommand(sem, 'linux').byHand, /^install Semgrep 1 or later by hand/);
+  assert.deepEqual(installCommand(net, 'linux', { root: false }), { command: 'sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0' });
+  assert.deepEqual(installCommand(net, 'linux', { root: true }), { command: 'apt-get update && apt-get install -y dotnet-sdk-10.0' });
+  assert.deepEqual(installCommand(sem, 'linux'), { byHand: 'sudo apt-get install -y pipx, then pipx install semgrep' });
+  assert.match(installCommand(sem, 'freebsd').byHand, /^install Semgrep 1 or later by hand/);
+});
+
+test('a table born before the Linux column is still read: on Linux each tool is then installed by hand', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prerequisites-'));
+  fs.mkdirSync(path.join(dir, 'docs', 'standards', 'p'), { recursive: true });
+  const old = '| Tool | How to check it | Minimum version | Windows (winget id) | Mac (Homebrew) | Needed for |\n| :-- | :-- | :-- | :-- | :-- | :-- |\n| gitleaks | `gitleaks version` | 8.21 | `Gitleaks.Gitleaks` | formula `gitleaks` | scans |\n';
+  fs.writeFileSync(path.join(dir, 'docs', 'standards', 'p', 'prerequisites.md'), old);
+  const [gitleaks] = readTables(dir);
+  assert.equal(gitleaks.linux, undefined);
+  assert.deepEqual(installCommand(gitleaks, 'darwin'), { command: 'brew install gitleaks' });
+  assert.match(installCommand(gitleaks, 'linux').byHand, /^install gitleaks 8\.21 or later by hand/);
+});
+
+test('a check runs with Semgrep told not to send metrics nor look for a newer version', () => {
+  const dir = project([row('Semgrep', 'node semgrep.mjs', '1', 'none: by hand', 'formula `semgrep`')]);
+  fs.writeFileSync(path.join(dir, 'semgrep.mjs'), "console.log(process.env.SEMGREP_SEND_METRICS === 'off' && process.env.SEMGREP_ENABLE_VERSION_CHECK === '0' ? '1.150.0' : '0.0.1');\n");
+  const r = check(dir, [], { SEMGREP_SEND_METRICS: 'on', SEMGREP_ENABLE_VERSION_CHECK: '1' });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /Semgrep 1\.150\.0 \(at least 1\): ok/);
 });
 
 test('versions are read from what the check prints and compared part by part', () => {
@@ -72,4 +94,9 @@ test('with --install each missing tool is offered one at a time, and only a yes 
   await install(missing, { platform: 'darwin', ask: async q => { asked.push(q); return q.includes('Tool A') ? 'y' : 'n'; }, run: c => { ran.push(c); return 0; }, say: () => {} });
   assert.deepEqual(asked, ['Install Tool A with brew install tool-a? (y/N) ', 'Install Tool B with brew install --cask tool-b? (y/N) ']);
   assert.deepEqual(ran, ['brew install tool-a']);
+
+  const linux = [{ tool: 'Tool A', windows: '`Acme.ToolA`', mac: 'formula `tool-a`', linux: 'apt `tool-a`' }];
+  const ranLinux = [];
+  await install(linux, { platform: 'linux', root: false, ask: async () => 'y', run: c => { ranLinux.push(c); return 0; }, say: () => {} });
+  assert.deepEqual(ranLinux, ['sudo apt-get update && sudo apt-get install -y tool-a']);
 });

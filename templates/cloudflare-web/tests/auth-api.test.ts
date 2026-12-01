@@ -49,6 +49,20 @@ describe('sign-in and the session', () => {
     expect(res.status).toBe(400);
   });
 
+  it('refuses a JSON body that is not an object with 400, not 500', async () => {
+    for (const body of [null, [], 'x', 5]) {
+      expect((await loginPost(context(db, loginRequest(body)))).status).toBe(400);
+    }
+  });
+
+  it('refuses an email longer than an address can be, or a huge password, with 400, and keeps no count of it', async () => {
+    const long = `${'a'.repeat(250)}@example.com`;
+    expect((await loginPost(context(db, loginRequest({ email: long, password: 'x' })))).status).toBe(400);
+    expect((await loginPost(context(db, loginRequest({ email: ADMIN.email, password: 'x'.repeat(5000) })))).status).toBe(400);
+    const rows = await db.prepare('SELECT count(*) AS n FROM sign_in_attempts').first<{ n: number }>();
+    expect(rows?.n).toBe(0);
+  });
+
   it('refuses a body that is not JSON with 400', async () => {
     const req = new Request('http://localhost/api/auth/login', { method: 'POST', body: 'not json' });
     expect((await loginPost(context(db, req))).status).toBe(400);
@@ -216,6 +230,59 @@ describe('the limit on failed sign-ins', () => {
       expect(res.status).toBe(401);
     }
     expect((await loginPost(context(db, loginRequest(ADMIN)))).status).toBe(429);
+  });
+
+  // A D1 that lets other requests run between one statement and the next, as the real one does: a count made of a read and a
+  // later write loses updates here, one statement does not.
+  function interleaving(inner: SqliteD1Database): SqliteD1Database {
+    const yielding = <T extends object>(statement: T): T =>
+      new Proxy(statement, {
+        get(target, key, receiver) {
+          const value = Reflect.get(target, key, receiver);
+          if (key === 'bind') return (...a: unknown[]) => yielding((value as (...x: unknown[]) => T).apply(target, a));
+          if (key === 'first' || key === 'run' || key === 'all')
+            return async (...a: unknown[]) => {
+              await new Promise((r) => setImmediate(r));
+              return (value as (...x: unknown[]) => unknown).apply(target, a);
+            };
+          return value;
+        },
+      });
+    return new Proxy(inner, {
+      get(target, key, receiver) {
+        const value = Reflect.get(target, key, receiver);
+        if (key === 'prepare') return (q: string) => yielding(target.prepare(q));
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+  }
+
+  it('limits parallel wrong passwords for one email: 5 are answered 401 and the rest wait', async () => {
+    const racing = interleaving(db);
+    const answers = await Promise.all(
+      Array.from({ length: 40 }, (_, i) =>
+        loginPost(context(racing, loginRequest({ email: ADMIN.email, password: `guess-${i}` }, 'http://localhost', HOME))),
+      ),
+    );
+    const statuses = answers.map((a) => a.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(5);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(35);
+    const row = await db
+      .prepare('SELECT failures FROM sign_in_attempts WHERE address = ? AND email = ?')
+      .bind(HOME, ADMIN.email)
+      .first<{ failures: number }>();
+    expect(row?.failures).toBe(40);
+  });
+
+  it('limits parallel wrong passwords from one address with different emails: 20 are answered 401 and the rest wait', async () => {
+    const racing = interleaving(db);
+    const emails = samplePeople(30).map((p) => p.email);
+    const answers = await Promise.all(
+      emails.map((email) => loginPost(context(racing, loginRequest({ email, password: 'x' }, 'http://localhost', HOME)))),
+    );
+    const statuses = answers.map((a) => a.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(20);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(10);
   });
 
   it('keeps the attempts in D1, per email and address', async () => {

@@ -42,32 +42,37 @@ export async function isWaiting(db: D1Database, address: string, email: string):
   return locked(await read(db, address, email), now) || locked(await read(db, address, ANY_EMAIL), now);
 }
 
-async function count(db: D1Database, address: string, email: string, limit: number, now: number): Promise<void> {
-  const row = await read(db, address, email);
-  const inWindow = row !== null && new Date(row.first_failed_at).getTime() > now - WINDOW_MS;
-  const failures = inWindow ? row.failures + 1 : 1;
-  const firstFailedAt = inWindow ? row.first_failed_at : new Date(now).toISOString();
-  const lockedUntil = failures >= limit ? new Date(now + WAIT_MS).toISOString() : null;
-  await db
+// One statement reads, counts and writes, so concurrent failures cannot overwrite each other's count (a read, then a
+// write, lets 40 parallel guesses all see the same number). It answers how many failures the row holds now.
+async function count(db: D1Database, address: string, email: string, limit: number, now: number): Promise<number> {
+  const row = await db
     .prepare(
-      `INSERT INTO sign_in_attempts (address, email, failures, first_failed_at, locked_until) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(address, email) DO UPDATE SET failures = excluded.failures,
-         first_failed_at = excluded.first_failed_at, locked_until = excluded.locked_until`,
+      `INSERT INTO sign_in_attempts (address, email, failures, first_failed_at, locked_until)
+       VALUES (?1, ?2, 1, ?3, CASE WHEN 1 >= ?4 THEN ?5 ELSE NULL END)
+       ON CONFLICT(address, email) DO UPDATE SET
+         failures = CASE WHEN first_failed_at > ?6 THEN failures + 1 ELSE 1 END,
+         first_failed_at = CASE WHEN first_failed_at > ?6 THEN first_failed_at ELSE ?3 END,
+         locked_until = CASE WHEN (CASE WHEN first_failed_at > ?6 THEN failures + 1 ELSE 1 END) >= ?4 THEN ?5 ELSE NULL END
+       RETURNING failures`,
     )
-    .bind(address, email, failures, firstFailedAt, lockedUntil)
-    .run();
+    .bind(address, email, new Date(now).toISOString(), limit, new Date(now + WAIT_MS).toISOString(), new Date(now - WINDOW_MS).toISOString())
+    .first<{ failures: number }>();
+  return row?.failures ?? 1;
 }
 
-export async function recordFailure(db: D1Database, address: string, email: string): Promise<void> {
+// Counts a failed sign-in and answers whether it went past a limit (the 6th for that email, the 21st for that address):
+// requests that were already running when the limit was reached answer "wait" too, as the later ones do.
+export async function recordFailure(db: D1Database, address: string, email: string): Promise<boolean> {
   const now = Date.now();
-  await count(db, address, email, MAX_FAILURES, now);
-  await count(db, address, ANY_EMAIL, MAX_FAILURES_PER_ADDRESS, now);
+  const forEmail = await count(db, address, email, MAX_FAILURES, now);
+  const forAddress = await count(db, address, ANY_EMAIL, MAX_FAILURES_PER_ADDRESS, now);
   // Forget the counts that no longer matter, so emails and addresses seen once do not pile up.
   const stale = new Date(now - Math.max(WINDOW_MS, WAIT_MS)).toISOString();
   await db
     .prepare('DELETE FROM sign_in_attempts WHERE first_failed_at < ? AND (locked_until IS NULL OR locked_until < ?)')
     .bind(stale, new Date(now).toISOString())
     .run();
+  return forEmail > MAX_FAILURES || forAddress > MAX_FAILURES_PER_ADDRESS;
 }
 
 // A successful sign-in clears its email's count at that address; the address's own count stays, so signing in

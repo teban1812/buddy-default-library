@@ -23,6 +23,11 @@ const WRONG_CREDENTIALS = 'The email or the password is not correct.';
 // for every email typed, known or not.
 const MUST_WAIT = 'Too many failed sign-ins. Wait 15 minutes and try again.';
 
+// The longest an email address can be (RFC 5321) and a password the sign-in will hash: longer input is refused before it is
+// hashed or kept as a count.
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 1024;
+
 export const onRequestPost: PagesFunction = async (context) => {
   let body: LoginBody;
   try {
@@ -30,10 +35,13 @@ export const onRequestPost: PagesFunction = async (context) => {
   } catch {
     return jsonResponse({ error: 'The request body must be valid JSON.' }, 400);
   }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return jsonResponse({ error: 'Enter your email and your password.' }, 400);
+  }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const typedPassword = typeof body.password === 'string' ? body.password : '';
-  if (!email || !typedPassword) {
+  if (!email || !typedPassword || email.length > MAX_EMAIL_LENGTH || typedPassword.length > MAX_PASSWORD_LENGTH) {
     return jsonResponse({ error: 'Enter your email and your password.' }, 400);
   }
 
@@ -55,7 +63,8 @@ export const onRequestPost: PagesFunction = async (context) => {
     await spendPasswordWork(typedPassword);
   }
   if (!user || !passwordIsRight) {
-    await recordFailure(context.env.DB, address, email);
+    // A guess that went past the limit while others were running is told to wait, not that it was wrong.
+    if (await recordFailure(context.env.DB, address, email)) return jsonResponse({ error: MUST_WAIT }, 429);
     return jsonResponse({ error: WRONG_CREDENTIALS }, 401);
   }
 

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before each commit: personal data (standard SEC-8) or a secret (standard SEC-1) in what is staged stops it. npm run setup makes git run it (core.hooksPath).
+# Without gitleaks the secrets scan says it did not run and the commit goes on.
+node scripts/scan-personal-data.mjs --staged || exit 1
+node scripts/scan-secrets.mjs

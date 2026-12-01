@@ -5,7 +5,8 @@
   "profiles": {
     "empty": "A truly empty project with the general standards only; the first change decides what to build and with what.",
     "dotnet-react": "A .NET 10 API and a React 19 + TypeScript web page with Tailwind and shadcn/ui, each with its first test, and the .NET + React standards.",
-    "cloudflare-own-sign-in": "A web application on Cloudflare Pages with its own sign-in (PBKDF2 and D1 sessions) and two roles: React 19 + TypeScript with Tailwind, Pages Functions, D1 migrations and sample seed, Vitest tests, and the Cloudflare standards; deployment is left to the project. Not the default profile and may be retired in the future."
+    "cloudflare-own-sign-in": "A web application on Cloudflare Pages with its own sign-in (PBKDF2 and D1 sessions) and two roles: React 19 + TypeScript with Tailwind, Pages Functions, D1 migrations and sample seed, Vitest tests, and the Cloudflare standards; deployment is left to the project. Not the default profile and may be retired in the future.",
+    "cloudflare-better-auth": "A web application on Cloudflare Pages with Better Auth (email/password sign-up, sign-in, sign-out, D1 sessions and per-IP/path rate limiting) and two roles: React 19 + TypeScript with Tailwind, Pages Functions, D1 migrations and sample seed, Vitest tests, and the Better Auth Cloudflare standards; deployment is left to the project."
   },
   "renamed_profiles": {
     "cloudflare-web": "cloudflare-own-sign-in"

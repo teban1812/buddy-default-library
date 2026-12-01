@@ -33,7 +33,7 @@ data and exports hold invented people only. A work document may name who wrote, 
 contacts (a work email): the scan does not read Markdown files nor the text documents under `docs/`; data files (JSON, CSV, SQL, …) it reads everywhere, `docs/` included.
 `scripts/scan-personal-data.mjs` looks, in code and data files (JSON, CSV, SQL, …), for emails
 outside the reserved domains (`example.com` and the like), phone numbers, national identity numbers (Costa Rica's cédula) and
-card numbers, and names each finding with its file and line. It runs in `npm run scan`, in the pipeline and before each commit
+card numbers, and names each finding with its file and line. It reads UTF-16 files (a PowerShell or Excel export) as text, skips real binary files, and does not count the SSH user `git@github.com` nor GitHub's own senders as people. It runs in `npm run scan`, in the pipeline and before each commit
 (`npm run setup` makes git run `.githooks/pre-commit`, which scans what is staged). When a file must keep data that looks
 personal, approve the exception with its reason; it is recorded in `.personal-data-allow.json` with the file's hash, so a later
 change to the file is refused again until it is approved again:

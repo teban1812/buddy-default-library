@@ -157,6 +157,54 @@ test('reserved domains, documentation numbers and everyday numbers pass', () => 
   assert.equal(r.status, 0, r.stderr);
 });
 
+test('a cédula of nine digits next to a comma is found: a CSV row, a JSON number, a SQL tuple', () => {
+  const dir = repo();
+  const id = ['102', '340', '567'].join('');
+  const files = { 'a.csv': `cedula,name\n${id},Ana\n`, 'd.csv': `name,cedula\nAna,${id}\n`, 'b.json': `{"cedula": ${id}, "name": "Ana"}\n`, 'c.sql': `INSERT INTO p VALUES (${id}, 'Ana');\n`, 'e.csv': `${id}\n` };
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'tests', 'fixtures', name), text);
+  const r = scan(dir);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  for (const [name, line] of [['a.csv', 2], ['d.csv', 2], ['b.json', 1], ['c.sql', 1], ['e.csv', 1]]) assert.match(r.stderr, new RegExp(`tests/fixtures/${name.replace('.', '\\.')}:${line} +a national identity number`));
+});
+
+test('longer digit runs, decimals and thousands separators are not a cédula', () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'numbers.csv'), 'total,1,234,567,890\nx,1234567890,y\nprice,123456789.50\nid,1234567890123\n');
+  const r = scan(dir);
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('a UTF-16 file (BOM, little or big endian, or none) is read like any other; a real binary file is skipped', () => {
+  const dir = repo();
+  const text = `name,email\nAna,${email}\n`;
+  const le = Buffer.from(text, 'utf16le');
+  const be = Buffer.from(le); be.swap16();
+  const dirf = path.join(dir, 'tests', 'fixtures');
+  fs.writeFileSync(path.join(dirf, 'le.csv'), Buffer.concat([Buffer.from([0xff, 0xfe]), le]));
+  fs.writeFileSync(path.join(dirf, 'be.csv'), Buffer.concat([Buffer.from([0xfe, 0xff]), be]));
+  fs.writeFileSync(path.join(dirf, 'nobom.csv'), le);
+  const r = scan(dir);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  for (const name of ['le.csv', 'be.csv', 'nobom.csv']) assert.match(r.stderr, new RegExp(`tests/fixtures/${name.replace('.', '\\.')}:2 +an email address`));
+  const binary = Buffer.alloc(2000); binary.write(email, 100); binary[500] = 7;
+  const clean = fs.mkdtempSync(path.join(os.tmpdir(), 'personal-data-'));
+  git(clean, 'init', '-q');
+  fs.writeFileSync(path.join(clean, 'image.bin'), binary);
+  assert.equal(scan(clean).status, 0);
+  // an exception for a UTF-16 file covers its content and no other
+  assert.equal(scan(dir, '--allow', 'tests/fixtures/le.csv', '--reason', 'Invented customer').status, 0);
+  assert.equal(scan(dir, 'tests/fixtures/le.csv').status, 0);
+});
+
+test('the SSH user git@github.com and GitHub\'s own senders are not a person', () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, '.gitmodules'), '[submodule "x"]\n\turl = git@github.com:org/x.git\n');
+  fs.writeFileSync(path.join(dir, 'release.yml'), 'git config user.email "github-actions@github.com"\n');
+  assert.equal(scan(dir).status, 0);
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'p.json'), '{"email": "ana@github.com"}\n');
+  assert.equal(scan(dir).status, 1);
+});
+
 test('the seeds and test data the project was born with pass', () => {
   const born = ['seeds/seed.sql', 'tests/helpers/test-data.ts', 'tests/BuddyApp.Api.Tests/SampleData.cs', 'docs/base-application.md']
     .filter(f => fs.existsSync(path.join(PROJECT, f)));

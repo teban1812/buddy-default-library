@@ -27,13 +27,30 @@ const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)(package-lock\.json|npm-shrinkwr
 
 const git = (args, input) => spawnSync('git', args, { encoding: 'buffer', maxBuffer: 1 << 30, ...(input !== undefined ? { input } : {}) });
 const fail = message => { process.stderr.write(`${message}\n`); process.exit(2); };
-const hash = buf => crypto.createHash('sha256').update(buf.toString('utf8').replace(/\r\n/g, '\n')).digest('hex');
-const isBinary = buf => buf.subarray(0, 8000).includes(0);
+// The text of a file, or null when it is binary. UTF-16 (with a BOM, or without one when every other byte is a NUL: what PowerShell's >
+// and Excel's "Unicode Text" write) is decoded, so it is read like any other text; any other file with a NUL byte is binary.
+function decode(buf) {
+  const head = buf.subarray(0, 8000);
+  const swap = b => { const c = Buffer.from(b); c.swap16(); return c; };
+  const even = b => b.subarray(0, b.length - (b.length % 2));
+  if (head[0] === 0xff && head[1] === 0xfe) return even(buf.subarray(2)).toString('utf16le');
+  if (head[0] === 0xfe && head[1] === 0xff) return swap(even(buf.subarray(2))).toString('utf16le');
+  if (!head.includes(0)) return buf.toString('utf8');
+  let odd = 0, evenNuls = 0;
+  for (let i = 0; i < head.length; i++) if (head[i] === 0) { if (i % 2) odd++; else evenNuls++; }
+  const pairs = Math.floor(head.length / 2);
+  if (odd >= pairs * 0.3 && evenNuls <= pairs * 0.05) return even(buf).toString('utf16le');
+  if (evenNuls >= pairs * 0.3 && odd <= pairs * 0.05) return swap(even(buf)).toString('utf16le');
+  return null;
+}
+const hash = buf => crypto.createHash('sha256').update((decode(buf) ?? buf.toString('latin1')).replace(/\r\n/g, '\n')).digest('hex');
 
 // --- what counts as personal data ---------------------------------------------------------------------------------------------
 
 const RESERVED = d => /(^|\.)example\.(com|org|net)$/.test(d) || /(^|\.)(test|invalid|localhost|example)$/.test(d);
 const FILE_ENDINGS = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'css', 'json', 'html', 'md', 'cs']);
+// not a person: the user of an SSH remote (git@github.com:org/repo.git) and GitHub's own senders
+const SERVICE = /^(git|github-actions|noreply)@github\.com$/i;
 const digits = s => s.replace(/\D/g, '');
 function luhn(n) {
   let sum = 0;
@@ -43,11 +60,12 @@ function luhn(n) {
 // Each kind, in the order they are looked for; what one finds is blanked before the next looks, so a card is not also a phone.
 const KINDS = [
   { kind: 'an email address', re: /(?<![\w.%+-])[A-Za-z0-9][\w.%+-]*@((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+([A-Za-z]{2,}))(?![\w-])/g,
-    keep: m => !RESERVED(m[1].toLowerCase()) && !FILE_ENDINGS.has(m[2].toLowerCase()) },
+    keep: m => !RESERVED(m[1].toLowerCase()) && !FILE_ENDINGS.has(m[2].toLowerCase()) && !SERVICE.test(m[0]) },
   { kind: 'a card number', re: /(?<![\w-])[2-6](?:[ -]?\d){12,18}(?![\w-])/g, keep: m => luhn(digits(m[0])) },
   { kind: 'a national identity number', re: /(?<![\w-])0?[1-9]-\d{4}-\d{4}(?![\w-])/g, keep: () => true },
-  // nine digits as a cédula is written without dashes; an asiento is never 0000, so a round number is not one
-  { kind: 'a national identity number', re: /(?<![\w.,+-])[1-9]\d{8}(?![\w.,-])/g, keep: m => !/0000$/.test(m[0]) },
+  // nine digits as a cédula is written without dashes; an asiento is never 0000, so a round number is not one. A comma beside it is a
+  // separator (a CSV row, a JSON number, a SQL tuple) unless a digit is on its other side (1,234,567,890 is a number, not a cédula).
+  { kind: 'a national identity number', re: /(?<![\w.+-])(?<!\d,)[1-9]\d{8}(?![\w.-])(?!,\d)/g, keep: m => !/0000$/.test(m[0]) },
   { kind: 'a phone number', re: /(?<![\w+])\+\d{1,3}(?:[ .-]?\(\d{1,4}\))?(?:[ .-]?\d{2,4}){2,5}(?![\w-])/g, keep: m => digits(m[0]).length >= 8 && digits(m[0]).length <= 15 },
   // a local number of eight digits written in two groups, as in Costa Rica (8xxx-xxxx); a range of years (2025-2026) is not one
   { kind: 'a phone number', re: /(?<![\w+]|\d[ .-])[2-8]\d{3}[ -]\d{4}(?![ .-]?\d|[\w-])/g, keep: m => !/^(19|20)\d\d[ -](19|20)\d\d$/.test(m[0]) },
@@ -105,10 +123,11 @@ function scan({ staged, named }) {
     else if (fs.existsSync(f) && fs.statSync(f).isFile()) buf = fs.readFileSync(f);
     else if (named.length) fail(`${f}: no such file to scan.`);
     else continue;                                   // a tracked file deleted from the working tree holds nothing to scan
-    if (isBinary(buf)) continue;
+    const text = decode(buf);
+    if (text === null) continue;                     // a real binary file
     const entry = allow.get(f);
     if (entry && entry.sha256 === hash(buf)) continue;
-    const here = findIn(buf.toString('utf8'));
+    const here = findIn(text);
     if (here.length && entry) changed.push(f);
     for (const x of here) findings.push({ file: f, ...x });
   }

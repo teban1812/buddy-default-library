@@ -33,8 +33,9 @@ public class ArchitectureTests
     public void Migrations_change_structure_and_never_load_data__nothing_to_check_until_the_project_has_migrations()
     {
         // The template has no Entity Framework yet, so no class derives from Migration and the rule passes with
-        // nothing checked. Once migrations exist, every one of them is checked. Sql is refused too: the rule cannot
-        // tell structure from data in raw SQL, so a migration that needs it departs from TST-3 with an ADR.
+        // nothing checked. Once migrations exist, every one of them is checked. Sql is refused too: this check cannot
+        // tell structure from rows in raw SQL. TST-3 allows raw SQL that only changes structure, so the change that
+        // adds such a migration narrows this check to let it through.
         Classes().That().AreAssignableTo(Types(true).That().HaveFullName("Microsoft.EntityFrameworkCore.Migrations.Migration"))
             .Should().FollowCustomCondition(LoadsNoData, "call none of MigrationBuilder's InsertData, UpdateData, DeleteData or Sql")
             .Because("migrations change the structure and never load data; data is loaded by the application or a seed")

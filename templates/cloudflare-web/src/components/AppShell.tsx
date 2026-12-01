@@ -26,6 +26,13 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
+      {/* DSN-16: the header repeats on every screen, so a keyboard user can skip it. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
+      >
+        Skip to content
+      </a>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-6 py-3 text-sidebar-foreground">
         <span className="text-lg font-semibold">buddy-app</span>
         <div className="flex items-center gap-3">
@@ -45,7 +52,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
         {user.role === 'readonly' && (
           <div role="status" className="rounded-md border border-border bg-accent px-4 py-3 text-sm text-accent-foreground">
             Your account can read, but not create, change or delete.

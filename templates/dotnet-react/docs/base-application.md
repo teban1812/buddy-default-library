@@ -47,8 +47,10 @@ The architecture rules are tests (TST-3 in `docs/standards/`), run with the othe
   gets 401 and that every response carries the security headers.
 - `tests/BuddyApp.Api.Tests/ArchitectureTests.cs` reads the compiled code with [ArchUnitNET](https://github.com/TNG/ArchUnitNET)
   (Apache 2.0, a test dependency only, pinned to 0.13.5): the API must not depend on the tests or on test libraries
-  (xUnit, Bogus, the test host), and no migration may load data (`InsertData`, `UpdateData`, `DeleteData`, `Sql`). The
-  template has no Entity Framework yet, so the migration rule has nothing to check until the project has migrations.
+  (xUnit, Bogus, the test host), and no migration may change rows (`InsertData`, `UpdateData`, `DeleteData`; `Sql` is
+  refused too, since the test cannot tell structure from rows in raw SQL, so a migration whose raw SQL only changes
+  structure, which TST-3 allows, narrows that check in the same change). The template has no Entity Framework yet, so
+  the migration rule has nothing to check until the project has migrations.
 
 What the tests guard is in `src/BuddyApp.Api/Program.cs`: every endpoint asks for a signed-in user unless it says
 `AllowAnonymous()` (a fallback authorization policy), the session is a cookie (`HttpOnly`, `Secure`, `SameSite`) and an

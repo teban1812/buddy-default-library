@@ -63,6 +63,7 @@ test('before a commit: what is staged is refused, the allowlist entry lets it th
   fs.chmodSync(path.join(dir, '.githooks', 'pre-commit'), 0o755);
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.copyFileSync(SCAN, path.join(dir, 'scripts', 'scan-personal-data.mjs'));
+  fs.copyFileSync(path.join(PROJECT, 'scripts', 'scan-secrets.mjs'), path.join(dir, 'scripts', 'scan-secrets.mjs'));   // the hook runs it too
   git(dir, 'config', 'core.hooksPath', '.githooks');
   git(dir, 'add', 'tests/fixtures/customer.json', 'scripts/scan-personal-data.mjs', '.githooks/pre-commit');
   const refused = git(dir, 'commit', '-q', '-m', 'test: add a fixture');
@@ -128,6 +129,7 @@ test('before a commit: a Markdown document naming its author passes, a fixture w
   fs.chmodSync(path.join(dir, '.githooks', 'pre-commit'), 0o755);
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.copyFileSync(SCAN, path.join(dir, 'scripts', 'scan-personal-data.mjs'));
+  fs.copyFileSync(path.join(PROJECT, 'scripts', 'scan-secrets.mjs'), path.join(dir, 'scripts', 'scan-secrets.mjs'));   // the hook runs it too
   fs.mkdirSync(path.join(dir, 'docs'));
   fs.writeFileSync(path.join(dir, 'docs', 'minutes.md'), `Present: Ana Rojas Mora (${email}).\n`);
   git(dir, 'config', 'core.hooksPath', '.githooks');

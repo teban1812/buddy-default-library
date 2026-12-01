@@ -1,7 +1,7 @@
 // Installs the project's dependencies from its lock file, once, when the project is born (npm run setup).
 // It starts `npm ci` itself, without npm's user configuration for allow-scripts, because npm passes that
 // configuration down to a nested npm as environment variables and a project-scoped install refuses it.
-// First it checks the machine has what the project needs (scripts/check-prerequisites.mjs), then it makes git run the personal-data scan before each commit (standard SEC-8, .githooks/pre-commit).
+// First it checks the machine has what the project needs (scripts/check-prerequisites.mjs), then it makes git run the personal-data and secrets scans before each commit (standards SEC-8 and SEC-1, .githooks/pre-commit).
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 

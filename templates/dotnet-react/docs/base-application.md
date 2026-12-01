@@ -20,6 +20,12 @@ npm run validate   # runs the .NET tests (the architecture rules among them), th
 npm run scan       # the personal-data scan, then the project's Semgrep rules, locally
 ```
 
+## Secrets
+
+No secret is kept in the repository (SEC-1 in `docs/standards/`). `.gitleaks.toml` holds the project's rules (gitleaks' own plus a password written in a connection string). Before each commit `.githooks/pre-commit` runs `scripts/scan-secrets.mjs`, which has gitleaks look at what is staged: a secret stops the commit, naming the file and line and never printing the secret. Take it out of the file, keep it in the environment or a secrets store and, if it was ever real, rotate it. The pipeline runs gitleaks again over the whole history.
+
+Without gitleaks on the machine the commit goes on, and git says the secrets scan did not run; `npm run prerequisites -- --install` installs it.
+
 ## Personal data
 
 No real people's data is kept as records in the repository (SEC-8 in `docs/standards/`): lists, spreadsheets, seeds, test

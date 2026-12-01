@@ -1,7 +1,7 @@
 // Installs the web dependencies. It runs `npm ci` in web/ directly instead of a nested `npm --prefix web ci`,
 // because npm passes its user configuration down to a nested npm as environment variables and some of them
 // (allow-scripts) are refused in a project-scoped install. First it checks the machine has what the project needs
-// (scripts/check-prerequisites.mjs), then it makes git run the personal-data scan before each commit (standard SEC-8, .githooks/pre-commit).
+// (scripts/check-prerequisites.mjs), then it makes git run the personal-data and secrets scans before each commit (standards SEC-8 and SEC-1, .githooks/pre-commit).
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 

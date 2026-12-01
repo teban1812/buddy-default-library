@@ -1,6 +1,6 @@
 ---
 lifecycle: birth
-set: cloudflare-web
+set: cloudflare-own-sign-in
 ---
 # Standards: web on Cloudflare
 

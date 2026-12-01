@@ -1,6 +1,6 @@
 # The base application
 
-What the project was born with, from the default library's profile cloudflare-web. The project's own README says what it is for.
+What the project was born with, from the default library's profile cloudflare-own-sign-in. The project's own README says what it is for.
 
 A web application for Cloudflare Pages: a React 19 + Vite + TypeScript page (`src/`) styled with Tailwind CSS v4 and the project's theme, an API of Pages Functions (`functions/`), a Cloudflare D1 database (SQLite) with its migrations (`migrations/`) and an invented seed (`seeds/`), and Vitest tests (`tests/`).
 
@@ -26,12 +26,12 @@ A web application for Cloudflare Pages: a React 19 + Vite + TypeScript page (`sr
 
 - Node.js 24 or later (with `node:sqlite`) and npm.
 - Wrangler, Cloudflare's command line, comes with the project as a development dependency; no global install and no Cloudflare account are needed to develop and test.
-- Semgrep and gitleaks, for the project's scans. Each tool, with the command that checks it, its minimum version and how to install it on Windows, Mac and Linux, is in `docs/standards/cloudflare-web/prerequisites.md`. `npm run prerequisites` checks them on this machine and names each tool missing or too old with the command that installs it here (winget on Windows, Homebrew on Mac, apt on Linux, with sudo unless it runs as root, or how to get it by hand where no package works); `npm run prerequisites -- --install` offers each install, one at a time, and runs it only after your yes (never in CI). `npm run setup` runs the check first and stops when something is missing.
+- Semgrep and gitleaks, for the project's scans. Each tool, with the command that checks it, its minimum version and how to install it on Windows, Mac and Linux, is in `docs/standards/cloudflare-own-sign-in/prerequisites.md`. `npm run prerequisites` checks them on this machine and names each tool missing or too old with the command that installs it here (winget on Windows, Homebrew on Mac, apt on Linux, with sudo unless it runs as root, or how to get it by hand where no package works); `npm run prerequisites -- --install` offers each install, one at a time, and runs it only after your yes (never in CI). `npm run setup` runs the check first and stops when something is missing.
 
 ## Setup and validation
 
 ```sh
-npm run prerequisites  # checks this machine has the tools in docs/standards/cloudflare-web/prerequisites.md
+npm run prerequisites  # checks this machine has the tools in docs/standards/cloudflare-own-sign-in/prerequisites.md
 npm run setup      # checks the prerequisites, then installs the dependencies from the lock file (npm ci) and the check before each commit
 npm run validate   # type-checks, builds the page and runs every test, those of the personal-data scan and the prerequisites check among them
 npm run scan       # the personal-data scan, then the project's Semgrep rules, locally

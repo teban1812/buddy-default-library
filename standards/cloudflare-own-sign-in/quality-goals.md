@@ -1,6 +1,6 @@
 ---
 lifecycle: evergreen
-set: cloudflare-web
+set: cloudflare-own-sign-in
 ---
 # Quality goals: web on Cloudflare
 

@@ -1,6 +1,6 @@
 ---
 lifecycle: evergreen
-set: cloudflare-web
+set: cloudflare-own-sign-in
 ---
 # Definition of Done: web on Cloudflare
 

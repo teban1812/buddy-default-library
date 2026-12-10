@@ -8,6 +8,6 @@ The Definition of Done of this profile, on top of the general one (`standards/ge
 
 Not yet confirmed by a Standards Owner.
 
-| Id | Zone | Rule | Checked by | Prevents |
-| :-- | :-- | :-- | :-- | :-- |
-| DOD-CF-1 | must | Each screen the change adds or changes has an axe accessibility test under `tests/`, in light and dark mode, and it passes. | program: the axe tests in validate; reviewer | a screen that passes because no accessibility test ever looked at it |
+| Id | Zone | Rule | Scope | Applies when | Checked by | Prevents |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| DOD-CF-1 | must | Each screen the change adds or changes has an axe accessibility test under `tests/`, in light and dark mode, and it passes. | change | screens | program: the axe tests in validate; reviewer | a screen that passes because no accessibility test ever looked at it |

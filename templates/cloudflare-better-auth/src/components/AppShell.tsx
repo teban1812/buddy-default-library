@@ -35,8 +35,9 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
       </a>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-6 py-3 text-sidebar-foreground">
         <span className="text-lg font-semibold">buddy-app</span>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
+        <div className="flex min-w-0 max-w-full items-center gap-3">
+          {/* A long name or email wraps inside its own block (DSN-5); the two buttons keep their size (DSN-4). */}
+          <div className="min-w-0 text-right wrap-anywhere">
             <div className="text-sm font-semibold">{user.name}</div>
             <div className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</div>
           </div>
@@ -45,7 +46,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
             type="button"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
-            className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-9 shrink-0 cursor-pointer whitespace-nowrap items-center justify-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
             {signingOut ? 'Signing out...' : 'Sign out'}
           </button>

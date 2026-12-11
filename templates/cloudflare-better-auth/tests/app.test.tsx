@@ -134,4 +134,109 @@ describe('the application', () => {
     expect(localStorage.getItem('theme-mode')).toBe('dark');
     expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
   });
+
+  it('says that every field is required and shows the password rule before anyone fails it', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+
+    expect(await screen.findByText('All fields are required.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Need an account? Create one' }));
+    const password = screen.getByLabelText('Password');
+    expect(screen.getByText('At least 8 characters.')).toBeInTheDocument();
+    expect(password).toHaveAccessibleDescription('At least 8 characters.');
+    for (const label of ['Name', 'Email', 'Password']) expect(screen.getByLabelText(label)).toBeRequired();
+  });
+
+  it('moves focus to the first field in error when the form is sent, and announces the errors', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Need an account? Create one' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Enter your name.');
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+      'Enter your name.',
+      'Enter your email.',
+      'Enter your password.',
+    ]);
+
+    await userEvent.type(screen.getByLabelText('Name'), 'New User');
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+
+    await userEvent.type(screen.getByLabelText('Email'), 'new@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+  });
+
+  it('removes an error as soon as its field holds a valid value', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter your email.')).toBeInTheDocument();
+    await userEvent.type(email, 'a');
+    expect(screen.queryByText('Enter your email.')).not.toBeInTheDocument();
+    expect(email).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+
+    // A password that is still too short keeps its error until it is long enough.
+    await userEvent.click(screen.getByRole('button', { name: 'Need an account? Create one' }));
+    await userEvent.type(screen.getByLabelText('Password'), 'abc');
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByText('Use at least 8 characters for your password.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password'), 'defg');
+    expect(screen.getByText('Use at least 8 characters for your password.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password'), 'h');
+    expect(screen.queryByText('Use at least 8 characters for your password.')).not.toBeInTheDocument();
+  });
+
+  it('names each screen in the page title and puts focus on its heading', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+
+    const signIn = await screen.findByRole('heading', { name: 'Sign in' });
+    expect(document.title).toBe('Sign in - buddy-app');
+    expect(signIn).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Need an account? Create one' }));
+    expect(document.title).toBe('Create account - buddy-app');
+    expect(screen.getByRole('heading', { name: 'Create account' })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Already have an account? Sign in' }));
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'local-admin-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const welcome = await screen.findByRole('heading', { name: 'Welcome, Sample Administrator' });
+    expect(document.title).toBe('Welcome - buddy-app');
+    expect(welcome).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toHaveFocus();
+    expect(document.title).toBe('Sign in - buddy-app');
+  });
+
+  it('names the connection problem screen too', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Connection problem' })).toHaveFocus();
+    expect(document.title).toBe('Connection problem - buddy-app');
+  });
+
+  // jsdom has no layout, so the guard is on what keeps a long value inside a 375 px page (WCAG 1.4.10, 2.5.8):
+  // the identity and the Welcome text may wrap anywhere; the two header buttons never shrink.
+  it('lets a very long name and email wrap while the header buttons keep their size', async () => {
+    const long = { ...READER, name: 'N'.repeat(75), email: `${'e'.repeat(70)}@example.com` };
+    vi.stubGlobal('fetch', fakeServer(json({ user: long })));
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: `Welcome, ${long.name}` })).toHaveClass('wrap-anywhere');
+    expect(screen.getAllByText(long.name)[0].parentElement).toHaveClass('wrap-anywhere', 'min-w-0');
+    expect(screen.getByText(long.email).parentElement).toHaveClass('wrap-anywhere');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('shrink-0');
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toHaveClass('shrink-0');
+  });
 });

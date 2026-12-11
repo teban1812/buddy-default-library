@@ -1,0 +1,75 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { contrast, over, parseOklch, themeBlock } from './test/contrast'
+
+// DSN-1 (non-text half): a field's border, the focus ring and the outlined buttons' borders reach 3:1 against
+// the surfaces they sit on, in light and in dark mode (WCAG 1.4.11); the error text reaches 4.5:1 (1.4.3).
+// jsdom computes no colours, so this reads the tokens of src/theme.css and measures them. A new theme pasted
+// over theme.css is held to the same numbers.
+const css = readFileSync('src/theme.css', 'utf8')
+const light = themeBlock(css, ':root')
+const themes = { light, dark: { ...light, ...themeBlock(css, '.dark') } }
+
+// The surfaces: the page, and the card a form sits in.
+const surfaces = ['background', 'card']
+
+function ratio(tokens: Record<string, string>, token: string, surface: string) {
+  const base = parseOklch(tokens[surface])
+  return contrast(over(parseOklch(tokens[token]), base), base)
+}
+
+for (const [mode, tokens] of Object.entries(themes)) {
+  describe(`${mode} theme`, () => {
+    for (const token of ['input', 'ring']) {
+      for (const surface of surfaces) {
+        it(`--${token} reaches 3:1 on --${surface}`, () => {
+          const value = ratio(tokens, token, surface)
+          expect(value, `--${token} on --${surface}: ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
+        })
+      }
+    }
+
+    it('--ring reaches 3:1 on the primary button it surrounds', () => {
+      const value = ratio(tokens, 'ring', 'primary')
+      expect(value, `--ring on --primary: ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
+    })
+
+    for (const surface of surfaces) {
+      it(`the error text (--destructive) reaches 4.5:1 on --${surface}`, () => {
+        const value = ratio(tokens, 'destructive', surface)
+        expect(value, `--destructive on --${surface}: ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+  })
+}
+
+describe('the measurement', () => {
+  it('gives 21:1 for black on white and 1:1 for a colour on itself', () => {
+    const white = parseOklch('oklch(1 0 0)')
+    expect(contrast(parseOklch('oklch(0 0 0)'), white)).toBeCloseTo(21, 1)
+    expect(contrast(white, white)).toBeCloseTo(1, 5)
+  })
+
+  it('blends a translucent colour over its surface as a browser does', () => {
+    // 15 % white over the dark card was measured at 1.58:1 in a browser.
+    const card = parseOklch('oklch(0.205 0 0)')
+    expect(contrast(over(parseOklch('oklch(1 0 0 / 15%)'), card), card)).toBeCloseTo(1.58, 1)
+  })
+})
+
+// The shared button draws its focus as a solid ring and its outlined variant keeps --input as its border in
+// both modes: the tokens above are only as good as the classes that use them (jsdom cannot read a computed style).
+describe('the shared button', () => {
+  const source = readFileSync('src/components/ui/button.tsx', 'utf8')
+
+  it('draws the focus ring at full strength, never a translucent halo', () => {
+    expect(source).not.toMatch(/ring-(ring|destructive)\/\d+/)
+    expect(source).toMatch(/focus-visible:ring-\[3px\] focus-visible:ring-ring/)
+  })
+
+  it('outlines with --input in light and dark, and lets the focus change the border in both', () => {
+    expect(source).toMatch(/outline:\s*\n?\s*"border border-input /)
+    expect(source).not.toMatch(/dark:border-input/)
+  })
+})

@@ -113,4 +113,17 @@ npm --prefix web run dev
 ```
 
 Then open the URL Vite prints (http://localhost:5173 by default). The page shows the API status
-from `GET /api/health`.
+from `GET /api/health`. When the check fails, the page says which
+failure it was and what to do (an alert: "API unreachable" when the request does not arrive or the dev proxy finds no API,
+"API answered with an error (HTTP 500)" when the API answers and has failed); "Check again" shows progress, ignores a second
+press while it checks, and the result is announced in a polite status region. The page has a three-way colour choice
+(System, Light, Dark): System keeps nothing and follows the system's setting as it changes.
+
+## Readable by default
+
+`web/src/theme-contrast.test.ts` measures the tokens of `web/src/theme.css` (jsdom cannot compute colours, so it reads
+them with `web/src/test/contrast.ts`) and fails below 3:1 for a field's border `--input` and the focus ring `--ring`, against
+the page and the card, in light and in dark mode, and below 4.5:1 for the error text `--destructive`. It also checks that
+the shared button (`web/src/components/ui/button.tsx`) draws its focus ring solid, never as a translucent halo, and that its
+outlined variant uses `--input` for its border in both modes. A theme pasted over `theme.css` is held to the same numbers:
+one whose `--input` or `--ring` is below 3:1 has to raise them.

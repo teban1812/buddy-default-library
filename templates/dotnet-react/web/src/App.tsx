@@ -1,17 +1,76 @@
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { CircleAlert, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ModeToggle } from '@/components/mode-toggle'
 
+// Why the check failed, so the page can say what to do: the request never arrived (or the dev proxy found no
+// API behind it), or the API answered and said it had failed.
+class HealthError extends Error {
+  readonly kind: 'unreachable' | 'error'
+  readonly status?: number
+  constructor(kind: 'unreachable' | 'error', status?: number) {
+    super(kind === 'error' ? `HTTP ${status}` : 'unreachable')
+    this.kind = kind
+    this.status = status
+  }
+}
+
+const NO_ANSWER = [502, 503, 504] // what a proxy or gateway answers when nothing answers behind it
+
 async function fetchHealth() {
-  const response = await fetch('/api/health')
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  let response: Response
+  try {
+    response = await fetch('/api/health')
+  } catch {
+    throw new HealthError('unreachable')
+  }
+  if (NO_ANSWER.includes(response.status)) throw new HealthError('unreachable', response.status)
+  if (!response.ok) throw new HealthError('error', response.status)
   return (await response.json()) as { status: string }
+}
+
+// A check that answers in a few milliseconds would show no progress at all: it stays visible at least this long.
+const MINIMUM_PROGRESS_MS = 400
+
+function FailureMessage({ error }: { error: unknown }) {
+  const failure = error instanceof HealthError ? error : new HealthError('unreachable')
+  return (
+    <div role="alert" className="mt-4 flex gap-2 rounded-md border border-destructive p-3 text-sm text-destructive">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {failure.kind === 'error' ? (
+        <p>
+          <strong>API answered with an error (HTTP {failure.status}).</strong> The API is running but could not
+          answer. Press "Check again"; if it keeps failing, look at the API's log.
+        </p>
+      ) : (
+        <p>
+          <strong>API unreachable.</strong> The page could not reach the API. Check that the API is running (
+          <code>dotnet run --project src/BuddyApp.Api</code>), then press "Check again".
+        </p>
+      )}
+    </div>
+  )
 }
 
 function App() {
   // The pattern for server data: a query per resource. A health check reports at once, so it does not retry.
   const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth, retry: false })
-  const status = health.isError ? 'unreachable' : health.isFetching ? 'checking...' : health.data?.status
+  // The progress outlasts a very fast answer, so a press is seen to do something and a second press has no effect.
+  const [holding, setHolding] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const checking = health.isFetching || holding
+
+  function checkAgain() {
+    if (checking) return
+    setHolding(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setHolding(false), MINIMUM_PROGRESS_MS)
+    void health.refetch()
+  }
+
+  const failed = health.isError && !checking
+  const status = checking ? 'checking...' : health.data?.status
 
   return (
     <main className="mx-auto max-w-xl p-8">
@@ -19,9 +78,20 @@ function App() {
         <h1 className="text-2xl font-semibold">buddy-app</h1>
         <ModeToggle />
       </div>
-      <p className="mt-2 text-muted-foreground">API status: {status}</p>
-      <Button className="mt-4" onClick={() => void health.refetch()}>
-        Check again
+      {/* A polite status region: the result is read out when it changes (a failure has its own alert below). */}
+      <p role="status" aria-live="polite" className="mt-2 text-muted-foreground">
+        {failed ? '' : `API status: ${status}`}
+      </p>
+      {failed && <FailureMessage error={health.error} />}
+      {/* aria-disabled, not disabled: the button keeps keyboard focus while it checks. */}
+      <Button
+        className="mt-4 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        onClick={checkAgain}
+        aria-busy={checking}
+        aria-disabled={checking}
+      >
+        {checking && <Loader2 className="animate-spin" aria-hidden="true" />}
+        {checking ? 'Checking...' : 'Check again'}
       </Button>
     </main>
   )

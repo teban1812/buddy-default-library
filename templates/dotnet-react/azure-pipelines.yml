@@ -18,13 +18,16 @@ steps:
       versionSpec: 22.x
   - script: npm run setup
     displayName: Setup
+  - script: |
+      mkdir -p "$(Agent.TempDirectory)/gitleaks-bin"
+      curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz -C "$(Agent.TempDirectory)/gitleaks-bin" gitleaks
+      echo "##vso[task.prependpath]$(Agent.TempDirectory)/gitleaks-bin"
+    displayName: Install gitleaks
   - script: npm run validate
     displayName: Validate
   - script: node scripts/scan-personal-data.mjs
     displayName: Personal data
   - script: pipx install semgrep && node scripts/scan-semgrep.mjs --config .semgrep --config p/csharp --config p/typescript --config p/react --config p/owasp-top-ten --error --metrics off --exclude web/node_modules --exclude .artifacts .
     displayName: Semgrep
-  - script: |
-      curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
-      ./gitleaks git --config .gitleaks.toml --redact --no-banner .
+  - script: gitleaks git --config .gitleaks.toml --redact --no-banner .
     displayName: Secrets (gitleaks)

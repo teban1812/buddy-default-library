@@ -63,6 +63,13 @@ describe('sign-in and the session', () => {
     expect(rows?.n).toBe(0);
   });
 
+  it('says what is wrong when the email is too long, and keeps the generic message for a missing one', async () => {
+    const long = await loginPost(context(db, loginRequest({ email: `${'a'.repeat(250)}@example.com`, password: 'x' })));
+    expect(((await long.json()) as { error: string }).error).toBe('The email is too long: use at most 254 characters.');
+    const empty = await loginPost(context(db, loginRequest({ email: '', password: '' })));
+    expect(((await empty.json()) as { error: string }).error).toBe('Enter your email and your password.');
+  });
+
   it('refuses a body that is not JSON with 400', async () => {
     const req = new Request('http://localhost/api/auth/login', { method: 'POST', body: 'not json' });
     expect((await loginPost(context(db, req))).status).toBe(400);

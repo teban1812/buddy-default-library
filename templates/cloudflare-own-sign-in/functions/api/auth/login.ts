@@ -41,7 +41,10 @@ export const onRequestPost: PagesFunction = async (context) => {
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const typedPassword = typeof body.password === 'string' ? body.password : '';
-  if (!email || !typedPassword || email.length > MAX_EMAIL_LENGTH || typedPassword.length > MAX_PASSWORD_LENGTH) {
+  if (email.length > MAX_EMAIL_LENGTH) {
+    return jsonResponse({ error: `The email is too long: use at most ${MAX_EMAIL_LENGTH} characters.` }, 400);
+  }
+  if (!email || !typedPassword || typedPassword.length > MAX_PASSWORD_LENGTH) {
     return jsonResponse({ error: 'Enter your email and your password.' }, 400);
   }
 

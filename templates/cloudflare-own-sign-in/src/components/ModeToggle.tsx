@@ -38,7 +38,7 @@ export function ModeToggle() {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
     >
       <svg
         className="size-4"

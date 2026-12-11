@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -97,5 +97,101 @@ describe('the application', () => {
     expect(document.documentElement).toHaveClass('dark');
     expect(localStorage.getItem('theme-mode')).toBe('dark');
     expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
+  });
+
+  it('says that every field is required', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'There is no active session.' }, 401)));
+    render(<App />);
+
+    expect(await screen.findByText('All fields are required.')).toBeInTheDocument();
+    for (const label of ['Email', 'Password']) expect(screen.getByLabelText(label)).toBeRequired();
+  });
+
+  it('moves focus to the first field in error when the form is sent, and announces the errors', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'There is no active session.' }, 401)));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter your email.');
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Enter your email.', 'Enter your password.']);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+  });
+
+  it('removes an error as soon as its field holds a valid value', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'There is no active session.' }, 401)));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.type(email, 'a');
+    expect(screen.queryByText('Enter your email.')).not.toBeInTheDocument();
+    expect(email).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+  });
+
+  it('limits the email to an address length and says so when it is longer', async () => {
+    const fetchMock = fakeServer(json({ error: 'There is no active session.' }, 401));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    const email = await screen.findByLabelText('Email');
+    expect(email).toHaveAttribute('maxlength', '254');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('maxlength', '1024');
+    // The field refuses typing past the limit; a value set by other means is refused with its own message.
+    fireEvent.change(email, { target: { value: `${'e'.repeat(250)}@example.com` } });
+    await userEvent.type(screen.getByLabelText('Password'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByText('The email is too long: use at most 254 characters.')).toBeInTheDocument();
+    expect(email).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/login', expect.anything());
+  });
+
+  it('names each screen in the page title and puts focus on its heading', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'There is no active session.' }, 401)));
+    render(<App />);
+
+    const signIn = await screen.findByRole('heading', { name: 'Sign in' });
+    expect(document.title).toBe('Sign in - buddy-app');
+    expect(signIn).toHaveFocus();
+
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'local-admin-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const welcome = await screen.findByRole('heading', { name: 'Welcome, Sample Administrator' });
+    expect(document.title).toBe('Welcome - buddy-app');
+    expect(welcome).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toHaveFocus();
+    expect(document.title).toBe('Sign in - buddy-app');
+  });
+
+  it('names the connection problem screen too', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Connection problem' })).toHaveFocus();
+    expect(document.title).toBe('Connection problem - buddy-app');
+  });
+
+  // jsdom has no layout, so the guard is on what keeps a long value inside a 375 px page (WCAG 1.4.10, 2.5.8):
+  // the identity and the Welcome text may wrap anywhere; the two header buttons never shrink; the header
+  // shares the content's container, so both start at the same edge.
+  it('lets a very long name wrap while the header buttons keep their size and the header lines up with the content', async () => {
+    const long = { ...READER, name: 'N'.repeat(90) };
+    vi.stubGlobal('fetch', fakeServer(json({ user: long })));
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: `Welcome, ${long.name}` })).toHaveClass('wrap-anywhere');
+    expect(screen.getAllByText(long.name)[0].parentElement).toHaveClass('wrap-anywhere', 'min-w-0');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('shrink-0');
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toHaveClass('shrink-0');
+    const container = screen.getByRole('banner').firstElementChild;
+    expect(container).toHaveClass('max-w-5xl', 'mx-auto');
+    expect(screen.getByRole('main')).toHaveClass('max-w-5xl', 'mx-auto');
   });
 });

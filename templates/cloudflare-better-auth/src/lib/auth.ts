@@ -13,6 +13,16 @@ interface AuthPayload {
   message?: string;
 }
 
+// The sign-in is locked out after failed attempts; the server says for how many seconds (X-Retry-After).
+export class SignInLocked extends Error {
+  readonly retryAfter: number;
+
+  constructor(retryAfter: number) {
+    super('Too many failed sign-ins. Try again later.');
+    this.retryAfter = retryAfter;
+  }
+}
+
 function toAuthUser(raw: AuthPayload['user']): AuthUser | null {
   if (!raw?.id || !raw.email || !raw.name) return null;
   const role: UserRole = raw.role === 'admin' ? 'admin' : 'readonly';
@@ -21,7 +31,7 @@ function toAuthUser(raw: AuthPayload['user']): AuthUser | null {
 
 function errorMessage(payload: AuthPayload | null, status: number, fallback: string): string {
   if (status === 429) {
-    return 'Too many sign-in attempts from this address. Wait 15 minutes and try again.';
+    return 'Too many attempts. Wait a moment and try again.';
   }
   return payload?.message ?? payload?.error ?? fallback;
 }
@@ -43,6 +53,8 @@ export async function signInWithEmail(email: string, password: string): Promise<
     credentials: 'same-origin',
     body: JSON.stringify({ email, password }),
   });
+  const retryAfter = Number(response.headers.get('X-Retry-After'));
+  if (response.status === 429 && retryAfter > 0) throw new SignInLocked(retryAfter);
   const payload = (await response.json().catch(() => null)) as AuthPayload | null;
   const user = toAuthUser(payload?.user);
   if (!response.ok || !user) {

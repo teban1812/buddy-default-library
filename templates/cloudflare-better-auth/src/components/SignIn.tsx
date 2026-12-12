@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { AuthUser } from '../../functions/_lib/types.ts';
-import { signInWithEmail, signUpWithEmail } from '../lib/auth.ts';
+import { SignInLocked, signInWithEmail, signUpWithEmail } from '../lib/auth.ts';
+import { PASSWORD_HELP } from '../lib/help.ts';
+import { useLockout } from '../lib/lockout.ts';
 import { useScreen } from '../lib/screen.ts';
 import { ModeToggle } from './ModeToggle.tsx';
 
@@ -39,6 +41,9 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const heading = useScreen(mode === 'sign-up' ? 'Create account' : 'Sign in');
+  const lockout = useLockout(email);
+  // The lockout holds the sign-in only, not the create-account form.
+  const lockedMessage = mode === 'sign-in' ? lockout.message : '';
 
   function switchMode(next: AuthMode) {
     setMode(next);
@@ -50,6 +55,7 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (lockedMessage) return;
     setFormError('');
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
@@ -76,7 +82,9 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
           : await signInWithEmail(trimmedEmail, password);
       onSignedIn(user);
     } catch (error) {
-      if (error instanceof TypeError) {
+      if (error instanceof SignInLocked) {
+        lockout.start(trimmedEmail, error.retryAfter);
+      } else if (error instanceof TypeError) {
         setFormError('The server cannot be reached. Check your connection and try again.');
       } else if (error instanceof Error) {
         setFormError(error.message);
@@ -103,15 +111,25 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
           <ModeToggle />
         </div>
 
-        {notice && !formError && (
+        {isSignUp && (
+          <p className="mb-4 text-sm text-muted-foreground">
+            A new account may not give you access to your work until your administrator grants it.
+          </p>
+        )}
+
+        {notice && !formError && !lockedMessage && (
           <div role="status" className="mb-4 rounded-md border border-border bg-accent px-3.5 py-2.5 text-sm text-accent-foreground">
             {notice}
           </div>
         )}
 
-        {formError && (
-          <div role="alert" className="mb-4 rounded-md border border-destructive px-3.5 py-2.5 text-sm font-medium text-destructive">
-            {formError}
+        {(lockedMessage || formError) && (
+          <div
+            id="sign-in-failure"
+            role="alert"
+            className="mb-4 rounded-md border border-destructive px-3.5 py-2.5 text-sm font-medium text-destructive"
+          >
+            {lockedMessage || formError}
           </div>
         )}
 
@@ -207,7 +225,8 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(lockedMessage)}
+            aria-describedby={lockedMessage ? 'sign-in-failure' : undefined}
             className="mt-1 inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting
@@ -219,6 +238,8 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
                 : 'Sign in'}
           </button>
         </form>
+
+        {!isSignUp && <p className="mt-4 text-center text-sm text-muted-foreground">{PASSWORD_HELP}</p>}
 
         <div className="mt-4 border-t border-border pt-4 text-center text-sm text-muted-foreground">
           {isSignUp ? (

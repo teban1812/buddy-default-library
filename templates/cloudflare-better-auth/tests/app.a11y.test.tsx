@@ -39,6 +39,22 @@ for (const mode of ['light', 'dark']) {
     ).toEqual([]);
   });
 
+  test(`the locked-out sign-in has no accessibility violations in ${mode} mode`, async () => {
+    if (mode === 'dark') document.documentElement.classList.add('dark');
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+      String(input) === '/api/me'
+        ? new Response('{}', { status: 401 })
+        : new Response('{}', { status: 429, headers: { 'X-Retry-After': '900' } }),
+    ));
+    const { container } = render(<App />);
+    await userEvent.type(await screen.findByLabelText('Email'), 'reader@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await screen.findByRole('alert');
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+
   test(`the signed-in shell has no accessibility violations in ${mode} mode`, async () => {
     if (mode === 'dark') document.documentElement.classList.add('dark');
     expect(await violations({ user }, 200, 'Welcome, Sample Reader')).toEqual([]);

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -31,7 +31,21 @@ function fakeServer(me: Response | (() => Response)) {
   });
 }
 
+// The same server, except that the sign-in answers that it is locked for this many seconds.
+function lockedServer(seconds: number) {
+  const server = fakeServer(json({ error: 'Sign in to see this information.' }, 401));
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input) === '/api/auth/sign-in/email'
+      ? new Response(JSON.stringify({ message: 'Too many failed sign-ins. Try again later.' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'X-Retry-After': String(seconds) },
+        })
+      : server(input, init),
+  );
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
   document.documentElement.classList.remove('dark');
@@ -239,4 +253,78 @@ describe('the application', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('shrink-0');
     expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toHaveClass('shrink-0');
   });
+
+  it('shows when a lockout ends and keeps the button unavailable until then', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 12, 14, 0, 30));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const fetchMock = lockedServer(900);
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await user.type(await screen.findByLabelText('Email'), 'admin@example.com');
+    await user.type(screen.getByLabelText('Password'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    // 900 seconds from 14:00:30 is 14:15:30, shown as the next whole minute.
+    const banner = await screen.findByRole('alert');
+    expect(banner).toHaveTextContent(/try again at 2:16\sPM/);
+    expect(banner).toHaveTextContent('even the right password is refused');
+    const button = screen.getByRole('button', { name: 'Sign in' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(/try again at/);
+    const calls = fetchMock.mock.calls.length;
+    await user.type(screen.getByLabelText('Password'), '{Enter}');
+    expect(fetchMock.mock.calls).toHaveLength(calls);
+
+    await act(() => vi.advanceTimersByTimeAsync(14 * 60_000));
+    expect(button).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('lets another person of the same computer sign in while one email is locked out', async () => {
+    vi.stubGlobal('fetch', lockedServer(900));
+    render(<App />);
+
+    const email = await screen.findByLabelText('Email');
+    await userEvent.type(email, 'reader@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await screen.findByRole('alert');
+
+    await userEvent.clear(email);
+    await userEvent.type(email, 'admin@example.com');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // The locked email is the same one whatever its capitals.
+    await userEvent.clear(email);
+    await userEvent.type(email, 'Reader@Example.com');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+    // The lockout is of the sign-in: the create-account form is not held by it.
+    await userEvent.click(screen.getByRole('button', { name: 'Need an account? Create one' }));
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says who to ask when a password is forgotten, and offers no way that sends an email', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+
+    expect(await screen.findByText('Forgot your password? Ask your administrator.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /password/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /password/i })).not.toBeInTheDocument();
+  });
+
+  it('says on the sign-up screen that a new account may not give access to work until someone grants it', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));
+    render(<App />);
+    const notice = 'A new account may not give you access to your work until your administrator grants it.';
+
+    await screen.findByRole('heading', { name: 'Sign in' });
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Need an account? Create one' }));
+    expect(screen.getByText(notice)).toBeInTheDocument();
+  });
 });
+

@@ -57,7 +57,7 @@ export function ModeToggle() {
           aria-label={label}
           title={label}
           aria-pressed={mode === value}
-          className="aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90"
+          className="aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 dark:aria-pressed:bg-primary dark:aria-pressed:hover:bg-primary/90"
         >
           <Icon />
         </Button>

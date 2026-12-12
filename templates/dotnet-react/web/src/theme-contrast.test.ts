@@ -80,3 +80,13 @@ describe('the colours a library theme writes', () => {
     expect(contrast(parseOklch('#000000'), parseOklch('#ffffff'))).toBeCloseTo(21, 1)
   })
 })
+
+// The outlined button paints its own dark background (dark:bg-input/30), which outranks a plain pressed fill:
+// without the dark variant the pressed choice showed dark text on a dark button.
+describe('the pressed theme choice', () => {
+  it('keeps the primary fill in dark mode, under the primary text colour', () => {
+    const source = readFileSync('src/components/mode-toggle.tsx', 'utf8')
+    expect(source).toMatch(/dark:aria-pressed:bg-primary /)
+    expect(source).toMatch(/aria-pressed:text-primary-foreground/)
+  })
+})

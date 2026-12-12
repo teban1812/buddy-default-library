@@ -5,6 +5,11 @@ In every theme, the field border (--input) and, where it was below, the focus ri
 below 4.5:1 on the page or a card (WCAG 1.4.3), it was darkened or lightened.
 In ocean-breeze's dark mode the muted text was lightened, to reach 4.5:1 on a card.
 
+desktop-lob.css
+  This library's own theme, guided by Apple's Human Interface Guidelines; its values
+  are not copied from a published theme, no font is embedded, and it is not made by
+  or endorsed by Apple.
+
 neutral.css
   The default "neutral" theme of shadcn/ui (https://ui.shadcn.com/docs/theming).
   Modified: its muted text in light mode is slightly darker, to reach WCAG AA.

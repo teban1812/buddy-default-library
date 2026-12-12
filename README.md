@@ -60,8 +60,9 @@ The library declares a **Definition of Ready** and a **Definition of Done** in t
 | `ocean-breeze` | fresh greens on a pale sky blue |
 | `clean-slate` | cool slate greys with an indigo accent |
 | `northern-lights` | forest green and northern-sky blue |
+| `desktop-lob` | a Mac desktop look for internal applications: light grey windows, one blue |
 
-`neutral` is shadcn/ui's (MIT); the others are copies of presets of [tweakcn](https://github.com/jnsahaj/tweakcn) (Apache-2.0), converted to CSS. In every theme the colours below WCAG AA contrast were adjusted, keeping their hue: text reaches 4.5:1 on its background and the primary colour 3:1, in light and dark. `themes/NOTICE` carries both licence notices. Nothing is fetched from tweakcn at any time: the files are copies.
+`neutral` is shadcn/ui's (MIT), `desktop-lob` is this library's own; the others are copies of presets of [tweakcn](https://github.com/jnsahaj/tweakcn) (Apache-2.0), converted to CSS. In every theme the colours below WCAG AA contrast were adjusted, keeping their hue: text reaches 4.5:1 on its background and the primary colour 3:1, in light and dark. `themes/NOTICE` carries both licence notices. Nothing is fetched from tweakcn at any time: the files are copies.
 
 The `dotnet-react` web app also ships a colour choice (three buttons, System, Light and Dark, that set the `.dark` class; Light and Dark are remembered in `localStorage`, System keeps nothing and follows the system preference as it changes), TanStack Query as the pattern for server data (the health check is a `useQuery`) and Lucide as the icon library. The `cloudflare-own-sign-in` and `cloudflare-better-auth` pages ship a two-way light/dark switch, without shadcn/ui, TanStack Query or Lucide: plain Tailwind classes on the theme's tokens.
 

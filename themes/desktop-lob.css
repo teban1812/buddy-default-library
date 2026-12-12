@@ -1,0 +1,86 @@
+/* Desktop LOB: the calm look of a Mac desktop application, light grey windows, white content, one blue for action and a light sidebar; for everyday internal applications. */
+/*
+ * Our own values, not a copy of a published theme. Guided by Apple's Human Interface Guidelines on macOS (neutral
+ * surfaces, one accent colour, a light sidebar, small corner radius), with every colour that carries text or marks a
+ * control set to reach WCAG 2.x AA (text 4.5:1, field borders and focus 3:1), which Apple's system blue does not
+ * with white text. Not made by or endorsed by Apple. No font is embedded: the stack asks for the system's own font,
+ * so a Mac shows its own and other systems show theirs.
+ */
+:root {
+  --radius: 0.5rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+  --primary: #0066cc;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8ed;
+  --secondary-foreground: #1d1d1f;
+  --muted: #ececf0;
+  --muted-foreground: #5f5f66;
+  --accent: #e3efff;
+  --accent-foreground: #00509e;
+  --destructive: #c4001a;
+  --destructive-foreground: #ffffff;
+  --success: #166b2c;
+  --warning: #8a4b00;
+  --info: #0058b0;
+  --border: #d2d2d7;
+  --input: #84848a;
+  --ring: #0a70eb;
+  --chart-1: #0066cc;
+  --chart-2: #2e8b57;
+  --chart-3: #b25e00;
+  --chart-4: #8944ab;
+  --chart-5: #c2185b;
+  --sidebar: #e9e9ed;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #0066cc;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dcdce1;
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: #d2d2d7;
+  --sidebar-ring: #0066cc;
+}
+
+.dark {
+  --background: #1e1e1e;
+  --foreground: #f5f5f7;
+  --card: #2a2a2c;
+  --card-foreground: #f5f5f7;
+  --popover: #323234;
+  --popover-foreground: #f5f5f7;
+  --primary: #4da3ff;
+  --primary-foreground: #00152e;
+  --secondary: #3a3a3c;
+  --secondary-foreground: #f5f5f7;
+  --muted: #333336;
+  --muted-foreground: #b0b0b6;
+  --accent: #15385f;
+  --accent-foreground: #9ccbff;
+  --destructive: #ff6961;
+  --destructive-foreground: #2a0000;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --info: #64b5ff;
+  --border: #3e3e42;
+  --input: #7c7c82;
+  --ring: #4da3ff;
+  --chart-1: #4da3ff;
+  --chart-2: #30d158;
+  --chart-3: #ff9f0a;
+  --chart-4: #da8fff;
+  --chart-5: #ff6482;
+  --sidebar: #262628;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #4da3ff;
+  --sidebar-primary-foreground: #00152e;
+  --sidebar-accent: #3a3a3c;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: #3e3e42;
+  --sidebar-ring: #4da3ff;
+}

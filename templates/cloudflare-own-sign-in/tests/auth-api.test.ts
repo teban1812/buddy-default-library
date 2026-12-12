@@ -146,10 +146,12 @@ describe('the limit on failed sign-ins', () => {
   async function attempt(
     body: { email: string; password: string },
     address = HOME,
-  ): Promise<{ status: number; error?: string }> {
+  ): Promise<{ status: number; error?: string; retryAfter?: number }> {
     const res = await loginPost(context(db, loginRequest(body, 'http://localhost', address)));
-    const payload = (await res.json()) as { error?: string };
-    return { status: res.status, error: payload.error };
+    const payload = (await res.json()) as { error?: string; retryAfter?: number };
+    // The header and the body say the same number of seconds.
+    expect(res.headers.get('Retry-After')).toBe(payload.retryAfter === undefined ? null : String(payload.retryAfter));
+    return { status: res.status, error: payload.error, retryAfter: payload.retryAfter };
   }
 
   async function failFiveTimes(email: string, address = HOME): Promise<void> {
@@ -164,7 +166,21 @@ describe('the limit on failed sign-ins', () => {
     vi.setSystemTime(new Date('2026-11-26T10:14:00.000Z'));
     const sixth = await attempt(WRONG);
     expect(sixth.status).toBe(429);
-    expect(sixth.error).toMatch(/wait 15 minutes/i);
+    expect(sixth.error).toMatch(/too many failed sign-ins/i);
+    // The lockout ends 15 minutes after the fifth failure, so one minute is left.
+    expect(sixth.retryAfter).toBe(60);
+  });
+
+  it('never counts a successful sign-in, however many come from one address', async () => {
+    for (let i = 0; i < 25; i += 1) expect((await attempt(ADMIN)).status).toBe(200);
+    for (let i = 0; i < 4; i += 1) expect((await attempt(WRONG)).status).toBe(401);
+    expect((await attempt(ADMIN)).status).toBe(200);
+  });
+
+  it('does not let one account\'s failures lock out another account of the same address', async () => {
+    await failFiveTimes(ADMIN.email);
+    for (let i = 0; i < 30; i += 1) expect((await attempt(WRONG)).status).toBe(429);
+    expect((await attempt(READER)).status).toBe(200);
   });
 
   it('refuses even the right password while the email waits at that address', async () => {
@@ -186,7 +202,7 @@ describe('the limit on failed sign-ins', () => {
     }
     const fresh = await attempt({ email: ANOTHER, password: 'x' }, HOME);
     expect(fresh.status).toBe(429);
-    expect(fresh.error).toMatch(/wait 15 minutes/i);
+    expect(fresh.retryAfter).toBe(15 * 60);
     expect((await attempt(READER, HOME)).status).toBe(429);
     // Another address is not touched by the cap.
     expect((await attempt(READER, ELSEWHERE)).status).toBe(200);
@@ -274,6 +290,9 @@ describe('the limit on failed sign-ins', () => {
     const statuses = answers.map((a) => a.status);
     expect(statuses.filter((s) => s === 401)).toHaveLength(5);
     expect(statuses.filter((s) => s === 429)).toHaveLength(35);
+    for (const refused of answers.filter((a) => a.status === 429)) {
+      expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
+    }
     const row = await db
       .prepare('SELECT failures FROM sign_in_attempts WHERE address = ? AND email = ?')
       .bind(HOME, ADMIN.email)

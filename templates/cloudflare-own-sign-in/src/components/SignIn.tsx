@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { AuthUser } from '../../functions/_lib/types.ts';
+import { PASSWORD_HELP } from '../lib/help.ts';
+import { useLockout } from '../lib/lockout.ts';
 import { useScreen } from '../lib/screen.ts';
 import { ModeToggle } from './ModeToggle.tsx';
 
@@ -32,9 +34,11 @@ export function SignIn({ onSignedIn }: SignInProps) {
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const heading = useScreen('Sign in');
+  const lockout = useLockout(email);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (lockout.message) return;
     setFormError('');
     const trimmed = email.trim();
     const nextEmailError = checkEmail(email);
@@ -56,6 +60,11 @@ export function SignIn({ onSignedIn }: SignInProps) {
         body: JSON.stringify({ email: trimmed, password }),
       });
       const payload = (await response.json().catch(() => null)) as { user?: AuthUser; error?: string } | null;
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      if (response.status === 429 && retryAfter > 0) {
+        lockout.start(trimmed, retryAfter);
+        return;
+      }
       if (!response.ok || !payload?.user) {
         setFormError(payload?.error ?? 'You could not be signed in. Check your details and try again.');
         return;
@@ -81,9 +90,13 @@ export function SignIn({ onSignedIn }: SignInProps) {
           <ModeToggle />
         </div>
 
-        {formError && (
-          <div role="alert" className="mb-4 rounded-md border border-destructive px-3.5 py-2.5 text-sm font-medium text-destructive">
-            {formError}
+        {(lockout.message || formError) && (
+          <div
+            id="sign-in-failure"
+            role="alert"
+            className="mb-4 rounded-md border border-destructive px-3.5 py-2.5 text-sm font-medium text-destructive"
+          >
+            {lockout.message || formError}
           </div>
         )}
 
@@ -145,12 +158,15 @@ export function SignIn({ onSignedIn }: SignInProps) {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(lockout.message)}
+            aria-describedby={lockout.message ? 'sign-in-failure' : undefined}
             className="mt-1 inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
+
+        <p className="mt-4 text-center text-sm text-muted-foreground">{PASSWORD_HELP}</p>
       </main>
     </div>
   );

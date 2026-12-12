@@ -1,7 +1,7 @@
 import type { PagesFunction, UserRole } from '../../_lib/types.ts';
 import { spendPasswordWork, verifyPassword } from '../../_lib/crypto.ts';
 import { buildSessionCookie, createSession, jsonResponse } from '../../_lib/session.ts';
-import { clearFailures, isWaiting, networkAddress, recordFailure } from '../../_lib/sign-in-limit.ts';
+import { clearFailures, lockedUntil, networkAddress, recordFailure } from '../../_lib/sign-in-limit.ts';
 
 interface LoginBody {
   email?: unknown;
@@ -21,7 +21,13 @@ interface UserRow {
 const WRONG_CREDENTIALS = 'The email or the password is not correct.';
 // After 5 failures for one email from one address, or 20 from one address whatever the email (R310); the same
 // for every email typed, known or not.
-const MUST_WAIT = 'Too many failed sign-ins. Wait 15 minutes and try again.';
+const MUST_WAIT = 'Too many failed sign-ins. Try again later.';
+
+// The refusal says how long is left (Retry-After, in seconds), so the screen can show when the wait ends.
+function mustWait(until: number): Response {
+  const seconds = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+  return jsonResponse({ error: MUST_WAIT, retryAfter: seconds }, 429, { 'Retry-After': String(seconds) });
+}
 
 // The longest an email address can be (RFC 5321) and a password the sign-in will hash: longer input is refused before it is
 // hashed or kept as a count.
@@ -49,9 +55,8 @@ export const onRequestPost: PagesFunction = async (context) => {
   }
 
   const address = networkAddress(context.request);
-  if (await isWaiting(context.env.DB, address, email)) {
-    return jsonResponse({ error: MUST_WAIT }, 429);
-  }
+  const waiting = await lockedUntil(context.env.DB, address, email);
+  if (waiting) return mustWait(waiting);
 
   const user = await context.env.DB.prepare(
     'SELECT id, email, name, role, password_hash, active FROM users WHERE lower(email) = ?',
@@ -67,7 +72,8 @@ export const onRequestPost: PagesFunction = async (context) => {
   }
   if (!user || !passwordIsRight) {
     // A guess that went past the limit while others were running is told to wait, not that it was wrong.
-    if (await recordFailure(context.env.DB, address, email)) return jsonResponse({ error: MUST_WAIT }, 429);
+    const until = await recordFailure(context.env.DB, address, email);
+    if (until) return mustWait(until);
     return jsonResponse({ error: WRONG_CREDENTIALS }, 401);
   }
 

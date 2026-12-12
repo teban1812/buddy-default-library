@@ -33,13 +33,19 @@ async function read(db: D1Database, address: string, email: string): Promise<Att
     .first<AttemptRow>();
 }
 
-function locked(row: AttemptRow | null, now: number): boolean {
-  return Boolean(row?.locked_until && new Date(row.locked_until).getTime() > now);
+function endOfWait(row: AttemptRow | null, now: number): number {
+  const ends = row?.locked_until ? new Date(row.locked_until).getTime() : 0;
+  return ends > now ? ends : 0;
 }
 
-export async function isWaiting(db: D1Database, address: string, email: string): Promise<boolean> {
+// When the wait of this email at this address ends (its own, or the whole address's), or null when it may try.
+export async function lockedUntil(db: D1Database, address: string, email: string): Promise<number | null> {
   const now = Date.now();
-  return locked(await read(db, address, email), now) || locked(await read(db, address, ANY_EMAIL), now);
+  const ends = Math.max(
+    endOfWait(await read(db, address, email), now),
+    endOfWait(await read(db, address, ANY_EMAIL), now),
+  );
+  return ends || null;
 }
 
 // One statement reads, counts and writes, so concurrent failures cannot overwrite each other's count (a read, then a
@@ -60,9 +66,9 @@ async function count(db: D1Database, address: string, email: string, limit: numb
   return row?.failures ?? 1;
 }
 
-// Counts a failed sign-in and answers whether it went past a limit (the 6th for that email, the 21st for that address):
-// requests that were already running when the limit was reached answer "wait" too, as the later ones do.
-export async function recordFailure(db: D1Database, address: string, email: string): Promise<boolean> {
+// Counts a failed sign-in. When it went past a limit (the 6th for that email, the 21st for that address) it answers
+// when the wait ends: requests that were already running when the limit was reached are told to wait, as later ones are.
+export async function recordFailure(db: D1Database, address: string, email: string): Promise<number | null> {
   const now = Date.now();
   const forEmail = await count(db, address, email, MAX_FAILURES, now);
   const forAddress = await count(db, address, ANY_EMAIL, MAX_FAILURES_PER_ADDRESS, now);
@@ -72,7 +78,7 @@ export async function recordFailure(db: D1Database, address: string, email: stri
     .prepare('DELETE FROM sign_in_attempts WHERE first_failed_at < ? AND (locked_until IS NULL OR locked_until < ?)')
     .bind(stale, new Date(now).toISOString())
     .run();
-  return forEmail > MAX_FAILURES || forAddress > MAX_FAILURES_PER_ADDRESS;
+  return forEmail > MAX_FAILURES || forAddress > MAX_FAILURES_PER_ADDRESS ? now + WAIT_MS : null;
 }
 
 // A successful sign-in clears its email's count at that address; the address's own count stays, so signing in

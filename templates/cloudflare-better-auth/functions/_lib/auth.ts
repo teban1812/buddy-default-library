@@ -1,9 +1,7 @@
 // Creates a Better Auth instance bound to the request's D1 database and origin.
 // Rules SEC-3 through SEC-7: email/password auth, HttpOnly cookie sessions, two roles (admin, readonly)
-// with self-registration locked to readonly (input: false), Better Auth's D1-backed rate limiter and the limit on
-// failed sign-ins (sign-in-limit.ts).
+// with self-registration locked to readonly (input: false), and D1-backed per-IP/path rate limiting.
 import { betterAuth } from 'better-auth';
-import { signInLimit } from './sign-in-limit.ts';
 import type { AuthUser, Env, UserRole } from './types.ts';
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -52,12 +50,10 @@ export function createAuth(env: Env, request: Request) {
       window: 900,
       max: 100,
       customRules: {
-        // The built-in limiter counts every request, successful sign-ins too: the sign-in is limited on failures
-        // only, by the plugin below (SEC-7).
-        '/sign-in/email': false,
+        // 5 requests per 15-minute window per IP address and path (SEC-7).
+        '/sign-in/email': { window: 900, max: 5 },
       },
     },
-    plugins: [signInLimit(env.DB)],
     advanced: {
       ipAddress: {
         ipAddressHeaders: ['cf-connecting-ip'],

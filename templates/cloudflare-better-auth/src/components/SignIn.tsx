@@ -41,8 +41,8 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const heading = useScreen(mode === 'sign-up' ? 'Create account' : 'Sign in');
-  const lockout = useLockout(email);
-  // The lockout holds the sign-in only, not the create-account form.
+  const lockout = useLockout();
+  // The wait holds the sign-in only, not the create-account form.
   const lockedMessage = mode === 'sign-in' ? lockout.message : '';
 
   function switchMode(next: AuthMode) {
@@ -83,7 +83,7 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
       onSignedIn(user);
     } catch (error) {
       if (error instanceof SignInLocked) {
-        lockout.start(trimmedEmail, error.retryAfter);
+        lockout.start(error.retryAfter);
       } else if (error instanceof TypeError) {
         setFormError('The server cannot be reached. Check your connection and try again.');
       } else if (error instanceof Error) {

@@ -21,8 +21,10 @@ describe('the D1 schema and the seed', () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual(
-      expect.arrayContaining(['account', 'rateLimit', 'session', 'sign_in_attempts', 'user', 'verification']),
+      expect.arrayContaining(['account', 'rateLimit', 'session', 'user', 'verification']),
     );
+    // The sign-in limit is Better Auth's own, counted in rateLimit: the template keeps no table of its own for it.
+    expect(results.map((r) => r.name)).not.toContain('sign_in_attempts');
     const columns = await db.prepare('PRAGMA table_info("user")').all<{ name: string }>();
     expect(columns.results.map((c) => c.name)).toContain('role');
   });

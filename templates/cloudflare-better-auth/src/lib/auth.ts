@@ -13,12 +13,12 @@ interface AuthPayload {
   message?: string;
 }
 
-// The sign-in is locked out after failed attempts; the server says for how many seconds (X-Retry-After).
+// Better Auth's rate limiter refused the sign-in; it says for how many seconds (X-Retry-After).
 export class SignInLocked extends Error {
   readonly retryAfter: number;
 
   constructor(retryAfter: number) {
-    super('Too many failed sign-ins. Try again later.');
+    super('Too many sign-in attempts. Try again later.');
     this.retryAfter = retryAfter;
   }
 }

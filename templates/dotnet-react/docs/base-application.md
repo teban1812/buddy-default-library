@@ -126,4 +126,6 @@ them with `web/src/test/contrast.ts`) and fails below 3:1 for a field's border `
 the page and the card, in light and in dark mode, and below 4.5:1 for the error text `--destructive`. It also checks that
 the shared button (`web/src/components/ui/button.tsx`) draws its focus ring solid, never as a translucent halo, and that its
 outlined variant uses `--input` for its border in both modes. A theme pasted over `theme.css` is held to the same numbers:
-one whose `--input` or `--ring` is below 3:1 has to raise them.
+one whose `--input` or `--ring` is below 3:1 has to raise them, and so does one whose error text
+(`--destructive`) is below 4.5:1. A gap in the page's colour separates the focus ring from the button, so a theme may
+paint both in the same colour. The library's own themes meet these numbers.

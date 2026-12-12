@@ -30,11 +30,6 @@ for (const [mode, tokens] of Object.entries(themes)) {
       }
     }
 
-    it('--ring reaches 3:1 on the primary button it surrounds', () => {
-      const value = ratio(tokens, 'ring', 'primary')
-      expect(value, `--ring on --primary: ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
-    })
-
     for (const surface of surfaces) {
       it(`the error text (--destructive) reaches 4.5:1 on --${surface}`, () => {
         const value = ratio(tokens, 'destructive', surface)
@@ -66,6 +61,12 @@ describe('the shared button', () => {
   it('draws the focus ring at full strength, never a translucent halo', () => {
     expect(source).not.toMatch(/ring-(ring|destructive)\/\d+/)
     expect(source).toMatch(/focus-visible:ring-\[3px\] focus-visible:ring-ring/)
+  })
+
+  // Many themes paint the ring in the primary button's own colour, so a gap in the page's colour separates them;
+  // the ring is then read against the page, which the measurements above hold at 3:1.
+  it('leaves a gap in the page colour between the button and its focus ring', () => {
+    expect(source).toMatch(/focus-visible:ring-offset-2 focus-visible:ring-offset-background/)
   })
 
   it('outlines with --input in light and dark, and lets the focus change the border in both', () => {

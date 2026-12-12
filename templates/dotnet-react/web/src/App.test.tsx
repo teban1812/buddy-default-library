@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createServer } from 'vite'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 
@@ -42,12 +43,26 @@ test('says the API is unreachable, and what to do, when the request does not arr
   expect(screen.queryByText(/API status: unreachable/)).not.toBeInTheDocument()
 })
 
-test('says the API is unreachable when the dev proxy answers 502', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 502 })))
+// The real dev server and its proxy, with nothing behind: what the page gets depends on Vite, so no stub stands in.
+test('says the API is unreachable when the dev proxy finds no API', async () => {
+  const server = await createServer({
+    logLevel: 'silent',
+    optimizeDeps: { noDiscovery: true, include: [] },
+    // Port 1 has no listener, even while the API runs on its own port.
+    server: { proxy: { '/api': 'http://localhost:1' }, watch: null, ws: false },
+  })
+  try {
+    await server.listen()
+    const origin = server.resolvedUrls!.local[0]
+    const realFetch = fetch
+    vi.stubGlobal('fetch', (path: string) => realFetch(new URL(path, origin)))
 
-  renderApp()
+    renderApp()
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('API unreachable')
+    expect(await screen.findByRole('alert')).toHaveTextContent('API unreachable')
+  } finally {
+    await server.close()
+  }
 })
 
 test('says the API answered with an error, with its code and what to do, when it answers 500', async () => {

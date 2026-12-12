@@ -73,3 +73,9 @@ describe('the shared button', () => {
     expect(source).not.toMatch(/dark:border-input/)
   })
 })
+
+describe('the colours a library theme writes', () => {
+  it('reads a hex colour as well as oklch', () => {
+    expect(contrast(parseOklch('#000000'), parseOklch('#ffffff'))).toBeCloseTo(21, 1)
+  })
+})

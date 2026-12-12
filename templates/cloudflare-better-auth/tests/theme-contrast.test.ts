@@ -39,3 +39,9 @@ describe('the measurement', () => {
     expect(contrast(over(parseOklch('oklch(1 0 0 / 15%)'), card), card)).toBeCloseTo(1.58, 1);
   });
 });
+
+describe('the colours a library theme writes', () => {
+  it('reads a hex colour as well as oklch', () => {
+    expect(contrast(parseOklch('#000000'), parseOklch('#ffffff'))).toBeCloseTo(21, 1);
+  });
+});

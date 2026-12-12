@@ -47,7 +47,7 @@ The library declares a **Definition of Ready** and a **Definition of Done** in t
 
 ## Themes
 
-`themes/` holds the colour themes the owner can choose from when the project's look is decided (contract 2, optional). Each is one `<name>.css` of shadcn's CSS variables (`:root` for light, `.dark` for dark: `--background`, `--primary`, `--radius`, `--chart-*`, `--sidebar-*`, fonts when given), with its name and a one-line description in a comment at the top. `buddy init` copies them to the project's `docs/design/themes/`.
+`themes/` holds the colour themes the owner can choose from when the project's look is decided (contract 2, optional). Each is one `<name>.css` of shadcn's CSS variables (`:root` for light, `.dark` for dark: `--background`, `--primary`, `--radius`, `--chart-*`, `--sidebar-*`, fonts when given), with its name and a one-line description in a comment at the top. A field's border (`--input`) and the focus ring (`--ring`) reach 3:1 against the surfaces in every theme. `buddy init` copies them to the project's `docs/design/themes/`.
 
 | Theme | Look |
 | :-- | :-- |

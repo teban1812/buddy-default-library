@@ -8,8 +8,14 @@ export interface Rgba {
 }
 
 export function parseOklch(value: string): Rgba {
+  // The library's themes also write their colours as #rrggbb (or #rrggbbaa).
+  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(value.trim());
+  if (hex) {
+    const [r, g, b] = [0, 2, 4].map((i) => decode(parseInt(hex[1].slice(i, i + 2), 16) / 255));
+    return { r, g, b, a: hex[2] ? parseInt(hex[2], 16) / 255 : 1 };
+  }
   const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/.exec(value.trim());
-  if (!match) throw new Error(`Not an oklch colour: ${value}`);
+  if (!match) throw new Error(`Not a colour this test reads (oklch or hex): ${value}`);
   const [L, C, H] = [Number(match[1]), Number(match[2]), (Number(match[3]) * Math.PI) / 180];
   const a = match[4] === undefined ? 1 : match[5] ? Number(match[4]) / 100 : Number(match[4]);
   const A = C * Math.cos(H);

@@ -1,5 +1,8 @@
 Third-party notices for the themes in this folder.
 
+In every theme, the field border (--input) and, where it was below, the focus ring
+(--ring, --sidebar-ring) were changed to reach 3:1 (WCAG 1.4.11).
+
 neutral.css
   The default "neutral" theme of shadcn/ui (https://ui.shadcn.com/docs/theming).
   Modified: its muted text in light mode is slightly darker, to reach WCAG AA.

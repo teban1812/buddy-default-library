@@ -50,7 +50,7 @@ export function createAuth(env: Env, request: Request) {
       window: 900,
       max: 100,
       customRules: {
-        // 5 requests per 15-minute window per IP address and path (SEC-7).
+        // 5 requests per IP address and path, cleared after 15 minutes without an accepted one (SEC-7).
         '/sign-in/email': { window: 900, max: 5 },
       },
     },

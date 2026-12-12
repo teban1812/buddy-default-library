@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { contrast, over, parseOklch, themeBlock } from './test/contrast'
 
@@ -11,7 +11,8 @@ const css = readFileSync('src/theme.css', 'utf8')
 const light = themeBlock(css, ':root')
 const themes = { light, dark: { ...light, ...themeBlock(css, '.dark') } }
 
-// The surfaces: the page, and the card a form sits in.
+// The surfaces: the page, and the card a form and the header bar sit on. Fields and the focus ring also sit on
+// the side navigation.
 const surfaces = ['background', 'card']
 
 function ratio(tokens: Record<string, string>, token: string, surface: string) {
@@ -22,7 +23,7 @@ function ratio(tokens: Record<string, string>, token: string, surface: string) {
 for (const [mode, tokens] of Object.entries(themes)) {
   describe(`${mode} theme`, () => {
     for (const token of ['input', 'ring']) {
-      for (const surface of surfaces) {
+      for (const surface of [...surfaces, 'sidebar']) {
         it(`--${token} reaches 3:1 on --${surface}`, () => {
           const value = ratio(tokens, token, surface)
           expect(value, `--${token} on --${surface}: ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
@@ -88,5 +89,26 @@ describe('the pressed theme choice', () => {
     const source = readFileSync('src/components/mode-toggle.tsx', 'utf8')
     expect(source).toMatch(/dark:aria-pressed:bg-primary /)
     expect(source).toMatch(/aria-pressed:text-primary-foreground/)
+  })
+})
+
+// Replacing src/theme.css repaints every screen, so nothing else writes a colour. Shadows are the one exception:
+// they are black at low opacity in every theme. components/ui/ is shadcn's own code and is not read here.
+describe('the look', () => {
+  const files = [
+    'src/look.css',
+    'src/App.tsx',
+    ...readdirSync('src/components', { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `src/components/${entry.name}`),
+  ]
+  const literal =
+    /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(|-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/i
+
+  it.each(files)('%s takes its colours from the theme', (file) => {
+    const lines = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--shadow-'))
+    expect(lines.filter((line) => literal.test(line))).toEqual([])
   })
 })

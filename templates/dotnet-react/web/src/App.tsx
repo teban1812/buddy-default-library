@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert, Loader2 } from 'lucide-react'
+import { CircleAlert, Inbox, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ModeToggle } from '@/components/mode-toggle'
+import { AppShell } from '@/components/app-shell'
 
 // Why the check failed, so the page can say what to do: the request never arrived (or the dev proxy found no
 // API behind it), or the API answered and said it had failed.
@@ -36,8 +36,8 @@ const MINIMUM_PROGRESS_MS = 400
 function FailureMessage({ error }: { error: unknown }) {
   const failure = error instanceof HealthError ? error : new HealthError('unreachable')
   return (
-    <div role="alert" className="mt-4 flex gap-2 rounded-md border border-destructive p-3 text-sm text-destructive">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+    <div role="alert" className="message message-error">
+      <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
       {failure.kind === 'error' ? (
         <p>
           <strong>API answered with an error (HTTP {failure.status}).</strong> The API is running but could not
@@ -73,27 +73,30 @@ function App() {
   const status = checking ? 'checking...' : health.data?.status
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">buddy-app</h1>
-        <ModeToggle />
-      </div>
-      {/* A polite status region: the result is read out when it changes (a failure has its own alert below). */}
-      <p role="status" aria-live="polite" className="mt-2 text-muted-foreground">
-        {failed ? '' : `API status: ${status}`}
-      </p>
+    <AppShell title="Home">
       {failed && <FailureMessage error={health.error} />}
-      {/* aria-disabled, not disabled: the button keeps keyboard focus while it checks. */}
-      <Button
-        className="mt-4 aria-disabled:pointer-events-none aria-disabled:opacity-50"
-        onClick={checkAgain}
-        aria-busy={checking}
-        aria-disabled={checking}
-      >
-        {checking && <Loader2 className="animate-spin" aria-hidden="true" />}
-        {checking ? 'Checking...' : 'Check again'}
-      </Button>
-    </main>
+      <section className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+        <span className="empty-mark">
+          <Inbox className="size-5" aria-hidden="true" />
+        </span>
+        <h1 className="text-xl font-bold">Welcome</h1>
+        <p className="text-sm text-muted-foreground">The project's first screens will appear here.</p>
+        {/* A polite status region: the result is read out when it changes (a failure has its own alert above). */}
+        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+          {failed ? '' : `API status: ${status}`}
+        </p>
+        {/* aria-disabled, not disabled: the button keeps keyboard focus while it checks. */}
+        <Button
+          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          onClick={checkAgain}
+          aria-busy={checking}
+          aria-disabled={checking}
+        >
+          {checking && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {checking ? 'Checking...' : 'Check again'}
+        </Button>
+      </section>
+    </AppShell>
   )
 }
 

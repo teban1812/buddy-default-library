@@ -1,0 +1,151 @@
+/*
+ * The application's look: the shell, cards and messages, over the theme's variables (src/theme.css), so replacing
+ * the theme repaints all of it. Components that a utility in the markup can still adjust; the one button shape is
+ * components/ui/button.tsx. Replace this file and the components' class names to give the project another layout.
+ */
+:root {
+  /* Shadows are black at low opacity in every theme: they give depth and are not one of its colours. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px -8px rgb(0 0 0 / 0.18);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading, var(--font-sans));
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The header stays on top: what takes the focus is not left under it. */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
+  /* The focus is always visible (DSN-2); the button draws its own ring. */
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* One column on a narrow window: header, navigation row, content. From 800 px the navigation is at the side. */
+  .app-shell {
+    display: grid;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'header'
+      'side'
+      'main';
+    @apply bg-background text-foreground;
+  }
+
+  .app-side {
+    grid-area: side;
+    @apply flex flex-wrap items-center gap-2 border-b border-sidebar-border bg-sidebar px-4 py-2 text-sidebar-foreground;
+  }
+
+  .app-bar {
+    grid-area: header;
+    @apply sticky top-0 z-10 border-b border-border backdrop-blur-lg;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+  }
+
+  .app-main {
+    grid-area: main;
+    @apply content-start;
+  }
+
+  @media (min-width: 800px) {
+    .app-shell {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'side header'
+        'side main';
+    }
+
+    .app-side {
+      @apply sticky top-0 h-screen flex-col flex-nowrap items-stretch gap-3 overflow-y-auto border-r border-b-0 px-2.5 py-3;
+    }
+  }
+
+  .screen-title {
+    @apply text-[1.0625rem] font-bold tracking-tight;
+  }
+
+  .brand {
+    @apply flex items-center gap-2 px-2 text-sm font-semibold;
+  }
+
+  .brand-mark {
+    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground;
+  }
+
+  .nav-list {
+    @apply m-0 flex list-none flex-wrap gap-0.5 p-0;
+  }
+
+  @media (min-width: 800px) {
+    .nav-list {
+      @apply flex-col;
+    }
+  }
+
+  .nav-item {
+    @apply flex min-h-9 items-center gap-2 rounded-md border border-transparent px-2 text-sm transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+  }
+
+  .nav-item svg {
+    @apply text-sidebar-primary;
+  }
+
+  .nav-item[aria-current='page'] {
+    @apply border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground;
+  }
+
+  .card {
+    @apply rounded-lg border border-border bg-card text-card-foreground;
+    box-shadow: var(--shadow-card);
+  }
+
+  .empty-mark {
+    @apply inline-flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground;
+  }
+
+  .message {
+    @apply flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-sm;
+    box-shadow: var(--shadow-card);
+  }
+
+  .message svg {
+    @apply mt-0.5;
+  }
+
+  .message-error {
+    @apply border-destructive bg-card text-destructive;
+  }
+}
+
+/* Motion that is not essential stops when the person asks for reduced motion (DSN-5). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

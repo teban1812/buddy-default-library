@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createServer } from 'vite'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -30,6 +30,23 @@ test('shows the status returned by /api/health', async () => {
 
   expect(await screen.findByText('API status: ok')).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/health')
+})
+
+test('frames the screen with a navigation that marks where you are and a header that names the screen', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'ok' }))))
+
+  renderApp()
+  await screen.findByText('API status: ok')
+
+  const navigation = screen.getByRole('navigation', { name: 'Main' })
+  const current = within(navigation).getByRole('link', { name: 'Home' })
+  expect(current).toHaveAttribute('aria-current', 'page')
+  expect(current.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  const header = screen.getByRole('banner')
+  expect(within(header).getByText('Home')).toBeInTheDocument()
+  expect(within(header).getByRole('group', { name: 'Colour theme' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main-content')
+  expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
 })
 
 test('says the API is unreachable, and what to do, when the request does not arrive', async () => {

@@ -201,7 +201,7 @@ test('the SSH user git@github.com and GitHub\'s own senders are not a person', (
   fs.writeFileSync(path.join(dir, '.gitmodules'), '[submodule "x"]\n\turl = git@github.com:org/x.git\n');
   fs.writeFileSync(path.join(dir, 'release.yml'), 'git config user.email "github-actions@github.com"\n');
   assert.equal(scan(dir).status, 0);
-  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'p.json'), '{"email": "ana@github.com"}\n');
+  fs.writeFileSync(path.join(dir, 'tests', 'fixtures', 'p.json'), '{"email": "ana' + '@github.com"}\n');
   assert.equal(scan(dir).status, 1);
 });
 

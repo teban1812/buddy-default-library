@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast, over, parseOklch, themeBlock } from './helpers/contrast.ts';
 
@@ -9,7 +9,7 @@ const css = readFileSync('src/theme.css', 'utf8');
 const light = themeBlock(css, ':root');
 const themes = { light, dark: { ...light, ...themeBlock(css, '.dark') } };
 
-// The surfaces: the page, the card a form sits in, the header (sidebar) where the outlined buttons sit.
+// The surfaces: the page, the card a form and the header bar sit on, the side navigation.
 const surfaces = ['background', 'card', 'sidebar'];
 
 for (const [mode, tokens] of Object.entries(themes)) {
@@ -43,5 +43,19 @@ describe('the measurement', () => {
 describe('the colours a library theme writes', () => {
   it('reads a hex colour as well as oklch', () => {
     expect(contrast(parseOklch('#000000'), parseOklch('#ffffff'))).toBeCloseTo(21, 1);
+  });
+});
+
+// Replacing src/theme.css repaints every screen, so nothing else writes a colour. Shadows are the one exception:
+// they are black at low opacity in every theme.
+describe('the look', () => {
+  const files = ['src/look.css', ...readdirSync('src/components').map((name) => `src/components/${name}`)];
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(|-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/i;
+
+  it.each(files)('%s takes its colours from the theme', (file) => {
+    const lines = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--shadow-'));
+    expect(lines.filter((line) => literal.test(line))).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -137,6 +137,20 @@ describe('the application', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The server cannot be reached.');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Welcome, Sample Administrator' })).toBeInTheDocument();
+  });
+
+  it('frames a signed-in screen with a navigation that marks where you are and a header that names the screen', async () => {
+    vi.stubGlobal('fetch', fakeServer(json({ user: ADMIN })));
+    render(<App />);
+
+    const navigation = await screen.findByRole('navigation', { name: 'Main' });
+    const current = within(navigation).getByRole('link', { name: 'Home' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(navigation).getByText(ADMIN.name)).toBeInTheDocument();
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Home')).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
   it('switches between light and dark and remembers the choice', async () => {

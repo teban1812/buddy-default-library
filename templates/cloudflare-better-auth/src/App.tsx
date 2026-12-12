@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser } from '../functions/_lib/types.ts';
 import { AppShell } from './components/AppShell.tsx';
+import { BrandMark, Icon } from './components/Icon.tsx';
 import { SignIn } from './components/SignIn.tsx';
 import { getCurrentUser, signOutSession } from './lib/auth.ts';
 import { useScreen } from './lib/screen.ts';
@@ -14,7 +15,8 @@ type SessionState =
 function Checking() {
   useScreen('Checking your session', { focus: false });
   return (
-    <div aria-busy="true" className="flex min-h-screen items-center justify-center bg-background p-6 text-muted-foreground">
+    <div aria-busy="true" className="screen-center flex-col gap-3 text-sm text-muted-foreground">
+      <BrandMark />
       Checking your session...
     </div>
   );
@@ -23,21 +25,22 @@ function Checking() {
 function ConnectionProblem({ message, onTryAgain }: { message: string; onTryAgain: () => void }) {
   const heading = useScreen('Connection problem');
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-6">
-      <section role="alert" className="flex max-w-md flex-col gap-3 rounded-lg border border-border bg-card p-6 text-card-foreground">
-        <h1 ref={heading} tabIndex={-1} className="text-lg font-bold">
+    <div className="screen-center">
+      <section role="alert" className="card flex w-full max-w-md flex-col items-start gap-3 p-6">
+        <div className="brand px-0">
+          <BrandMark />
+          <span>buddy-app</span>
+        </div>
+        <h1 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold">
+          <span className="text-destructive">
+            <Icon name="alert" />
+          </span>
           Connection problem
         </h1>
         <p className="text-sm text-muted-foreground wrap-anywhere">{message}</p>
-        <div>
-          <button
-            type="button"
-            onClick={onTryAgain}
-            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            Try again
-          </button>
-        </div>
+        <button type="button" onClick={onTryAgain} className="btn btn-primary">
+          Try again
+        </button>
       </section>
     </div>
   );
@@ -46,16 +49,19 @@ function ConnectionProblem({ message, onTryAgain }: { message: string; onTryAgai
 function Welcome({ user }: { user: AuthUser }) {
   const heading = useScreen('Welcome');
   return (
-    <>
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold wrap-anywhere">
+    <section className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="empty-mark">
+        <Icon name="inbox" />
+      </span>
+      <h1 ref={heading} tabIndex={-1} className="max-w-full text-xl font-bold wrap-anywhere">
         Welcome, {user.name}
       </h1>
-      <p className="text-muted-foreground wrap-anywhere">
+      <p className="max-w-full text-sm text-muted-foreground wrap-anywhere">
         Signed in as <span className="font-medium text-foreground">{user.email}</span> (role:{' '}
         <span className="font-medium text-foreground">{user.role}</span>). The project&apos;s first screens will
         appear here.
       </p>
-    </>
+    </section>
   );
 }
 
@@ -109,7 +115,7 @@ export function App() {
   }
 
   return (
-    <AppShell user={session.user} onSignOut={signOut}>
+    <AppShell title="Home" user={session.user} onSignOut={signOut}>
       <Welcome user={session.user} />
     </AppShell>
   );

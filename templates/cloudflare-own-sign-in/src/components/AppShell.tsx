@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import type { AuthUser } from '../../functions/_lib/types.ts';
+import { BrandMark, Icon } from './Icon.tsx';
 import { ModeToggle } from './ModeToggle.tsx';
 
 interface AppShellProps {
+  /** The screen's name, shown in the header bar. */
+  title: string;
   user: AuthUser;
   onSignOut: () => Promise<void>;
   children: ReactNode;
@@ -10,9 +13,19 @@ interface AppShellProps {
 
 const ROLE_LABELS = { admin: 'Can change data', readonly: 'Read only' } as const;
 
-// The frame every screen lives in: the application's name, who is signed in and with which role, the
-// light/dark switch and the way out. The project's navigation is added here when its first screens arrive.
-export function AppShell({ user, onSignOut, children }: AppShellProps) {
+// The initials of the first two words of a name, as a small picture of who is signed in.
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0]?.toUpperCase())
+    .join('');
+
+// The frame every screen lives in: the navigation with the application's name and who is signed in, and the header
+// with the screen's name, the light/dark switch and the way out. Its look is in src/look.css. The project adds its
+// screens to the navigation, marking the current one with aria-current="page".
+export function AppShell({ title, user, onSignOut, children }: AppShellProps) {
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
@@ -25,40 +38,57 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {/* DSN-16: the header repeats on every screen, so a keyboard user can skip it. */}
+    <div className="app-shell">
+      {/* DSN-16: the navigation and the header repeat on every screen, so a keyboard user can skip them. */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
       >
         Skip to content
       </a>
-      <header className="border-b border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <nav aria-label="Main" className="app-side">
+        <div className="brand">
+          <BrandMark />
+          <span>buddy-app</span>
+        </div>
+        <ul className="nav-list">
+          <li>
+            <a href="/" aria-current="page" className="nav-item">
+              <Icon name="home" />
+              Home
+            </a>
+          </li>
+        </ul>
+        <div className="side-user">
+          <span className="avatar" aria-hidden="true">
+            {initials(user.name)}
+          </span>
+          {/* A long name wraps inside its own block (DSN-5). */}
+          <div className="min-w-0 wrap-anywhere">
+            <div className="text-sm font-semibold">{user.name}</div>
+            <div className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</div>
+          </div>
+        </div>
+      </nav>
+
+      <header className="app-bar">
         {/* The header shares the content's container, so both start at the same left edge. */}
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <span className="text-lg font-semibold">buddy-app</span>
-          <div className="flex min-w-0 max-w-full items-center gap-3">
-            {/* A long name wraps inside its own block (DSN-5); the two buttons keep their size (DSN-4). */}
-            <div className="min-w-0 text-right wrap-anywhere">
-              <div className="text-sm font-semibold">{user.name}</div>
-              <div className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</div>
-            </div>
+        <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-2 md:px-6">
+          <span className="screen-title min-w-0 wrap-anywhere">{title}</span>
+          {/* The two buttons keep their size (DSN-4). */}
+          <div className="flex items-center gap-2">
             <ModeToggle />
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              disabled={signingOut}
-              className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="button" onClick={() => void handleSignOut()} disabled={signingOut} className="btn shrink-0">
               {signingOut ? 'Signing out...' : 'Sign out'}
             </button>
           </div>
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
+      <main id="main-content" tabIndex={-1} className="app-main mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
         {user.role === 'readonly' && (
-          <div role="status" className="rounded-md border border-border bg-accent px-4 py-3 text-sm text-accent-foreground">
+          <div role="status" className="message message-notice">
+            <Icon name="lock" />
             Your account can read, but not create, change or delete.
           </div>
         )}

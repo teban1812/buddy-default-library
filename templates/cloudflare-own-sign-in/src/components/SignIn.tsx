@@ -3,6 +3,7 @@ import type { AuthUser } from '../../functions/_lib/types.ts';
 import { PASSWORD_HELP } from '../lib/help.ts';
 import { useLockout } from '../lib/lockout.ts';
 import { useScreen } from '../lib/screen.ts';
+import { BrandMark, Icon } from './Icon.tsx';
 import { ModeToggle } from './ModeToggle.tsx';
 
 interface SignInProps {
@@ -77,15 +78,16 @@ export function SignIn({ onSignedIn }: SignInProps) {
     }
   }
 
-  const field =
-    'min-h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground placeholder:text-muted-foreground';
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <main className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
+    <div className="screen-center">
+      <main className="card w-full max-w-md p-6">
         <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h1 ref={heading} tabIndex={-1} className="text-xl font-bold">Sign in</h1>
-            <p className="text-sm text-muted-foreground">buddy-app</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <BrandMark />
+            <div>
+              <h1 ref={heading} tabIndex={-1} className="text-[1.0625rem] font-bold tracking-tight">Sign in</h1>
+              <p className="text-sm text-muted-foreground">buddy-app</p>
+            </div>
           </div>
           <ModeToggle />
         </div>
@@ -94,8 +96,9 @@ export function SignIn({ onSignedIn }: SignInProps) {
           <div
             id="sign-in-failure"
             role="alert"
-            className="mb-4 rounded-md border border-destructive px-3.5 py-2.5 text-sm font-medium text-destructive"
+            className="message message-error mb-4"
           >
+            <Icon name="alert" />
             {lockout.message || formError}
           </div>
         )}
@@ -119,11 +122,12 @@ export function SignIn({ onSignedIn }: SignInProps) {
               ref={emailInput}
               aria-invalid={Boolean(emailError)}
               aria-describedby={emailError ? 'sign-in-email-error' : undefined}
-              className={field}
+              className="field"
               required
             />
             {emailError && (
-              <span id="sign-in-email-error" role="alert" className="text-sm font-medium text-destructive">
+              <span id="sign-in-email-error" role="alert" className="field-error">
+                <Icon name="alert" />
                 {emailError}
               </span>
             )}
@@ -146,11 +150,12 @@ export function SignIn({ onSignedIn }: SignInProps) {
               ref={passwordInput}
               aria-invalid={Boolean(passwordError)}
               aria-describedby={passwordError ? 'sign-in-password-error' : undefined}
-              className={field}
+              className="field"
               required
             />
             {passwordError && (
-              <span id="sign-in-password-error" role="alert" className="text-sm font-medium text-destructive">
+              <span id="sign-in-password-error" role="alert" className="field-error">
+                <Icon name="alert" />
                 {passwordError}
               </span>
             )}
@@ -160,7 +165,7 @@ export function SignIn({ onSignedIn }: SignInProps) {
             type="submit"
             disabled={submitting || Boolean(lockout.message)}
             aria-describedby={lockout.message ? 'sign-in-failure' : undefined}
-            className="mt-1 inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary mt-1 w-full"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>

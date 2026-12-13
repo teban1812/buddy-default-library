@@ -12,7 +12,10 @@ desktop-lob.css
 
 neutral.css
   The default "neutral" theme of shadcn/ui (https://ui.shadcn.com/docs/theming).
-  Modified: its muted text in light mode is slightly darker, to reach WCAG AA.
+  Modified: its muted text in light mode is slightly darker, to reach WCAG AA; this
+  library added its own finish (corners, depth, header, page background, selection,
+  buttons, fields and focus) in variables after the colours, a system font stack and
+  a dark `destructive-foreground`.
   Copyright (c) 2023 shadcn. MIT License (https://github.com/shadcn-ui/ui/blob/main/LICENSE.md).
 
 modern-minimal.css, caffeine.css, nature.css, mono-contrast.css,
@@ -44,18 +47,36 @@ amethyst-haze.css, ocean-breeze.css, clean-slate.css, northern-lights.css
   focus) in variables after the colours, a different radius, a dark
   `destructive-foreground` of this library's, and an embedded font (below).
 
+  caffeine.css, mono-contrast.css, amethyst-haze.css, ocean-breeze.css,
+  clean-slate.css and northern-lights.css were changed further in the same way:
+  their own finish and a dark `destructive-foreground` of this library's; their
+  radius is the preset's. All but caffeine.css, which uses the system's font, embed
+  a font (below).
+
 Fonts embedded in the themes, each as a data URI, Latin letters only, from the npm
 packages of Fontsource, unmodified:
 
 modern-minimal.css: Inter (@fontsource-variable/inter 5.3.2,
-  files/inter-latin-wght-normal.woff2)
+  files/inter-latin-wght-normal.woff2), also in clean-slate.css
   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 nature.css: Montserrat (@fontsource-variable/montserrat 5.3.1,
   files/montserrat-latin-wght-normal.woff2)
   Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat) Montserrat-Italic[wght].ttf: Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
 
-Both under the SIL Open Font License, Version 1.1:
+mono-contrast.css and amethyst-haze.css: Geist (@fontsource-variable/geist 5.3.1,
+  files/geist-latin-wght-normal.woff2)
+  Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+
+northern-lights.css: Plus Jakarta Sans (@fontsource-variable/plus-jakarta-sans 5.3.1,
+  files/plus-jakarta-sans-latin-wght-normal.woff2)
+  Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans) PlusJakartaSans-Italic[wght].ttf: Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+
+ocean-breeze.css: DM Sans (@fontsource-variable/dm-sans 5.3.1,
+  files/dm-sans-latin-wght-normal.woff2)
+  Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+All under the SIL Open Font License, Version 1.1:
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -120,7 +120,7 @@
   --sidebar-border: #4b5563;
   --sidebar-ring: #34d399;
   --destructive-foreground: #2a0000;
-  --page-background: radial-gradient(circle at 50% 100%, transparent 15px, color-mix(in srgb, #38bdf8 8%, transparent) 16px 17px, transparent 18px) 0 0 / 36px 18px, radial-gradient(90% 15rem at 8% 112%, color-mix(in srgb, #34d399 7%, transparent) 0 69%, transparent 70%), radial-gradient(85% 19rem at 92% 116%, color-mix(in srgb, #0e7490 7%, transparent) 0 69%, transparent 70%), radial-gradient(120% 24rem at 45% 118%, color-mix(in srgb, #34d399 7%, transparent) 0 69%, transparent 70%), var(--background);
+  --page-background: radial-gradient(70% 28rem at 85% -5%, color-mix(in srgb, #38bdf8 9%, transparent), transparent 70%), radial-gradient(90% 15rem at 8% 112%, color-mix(in srgb, #34d399 7%, transparent) 0 69%, transparent 70%), radial-gradient(85% 19rem at 92% 116%, color-mix(in srgb, #0e7490 7%, transparent) 0 69%, transparent 70%), radial-gradient(120% 24rem at 45% 118%, color-mix(in srgb, #34d399 7%, transparent) 0 69%, transparent 70%), var(--background);
   --header-background: linear-gradient(180deg, var(--background), color-mix(in srgb, var(--card) 60%, var(--background)));
   --tabs-background: var(--muted);
   --header-border: color-mix(in srgb, #38bdf8 20%, transparent);

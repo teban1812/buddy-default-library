@@ -5,6 +5,10 @@
  * control set to reach WCAG 2.x AA (text 4.5:1, field borders and focus 3:1), which Apple's system blue does not
  * with white text. Not made by or endorsed by Apple. No font is embedded: the stack asks for the system's own font,
  * so a Mac shows its own and other systems show theirs.
+ *
+ * Beyond its colours the theme sets its own finish (letter, corners, depth, header and page, how the current item and
+ * the selected row are marked, buttons, fields and focus) in the variables after the colours of each block. A screen
+ * that does not read one looks as it would without it.
  */
 :root {
   --radius: 0.5rem;
@@ -45,6 +49,46 @@
   --sidebar-accent-foreground: #1d1d1f;
   --sidebar-border: #d2d2d7;
   --sidebar-ring: #0066cc;
+  --text-size: 13px;
+  --heading-size: 15px;
+  --subheading-size: 13px;
+  --heading-weight: 600;
+  --heading-tracking: -0.01em;
+  --control-height: 1.875rem;
+  --control-radius: 0.375rem;
+  --card-radius: 0.625rem;
+  --item-radius: 0.375rem;
+  --tab-radius: 0.25rem;
+  --mark-radius: 0.4375rem;
+  --dialog-radius: 0.75rem;
+  --page-background: linear-gradient(180deg, color-mix(in srgb, var(--background), white 55%), var(--background) 18rem) var(--background);
+  --header-background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, transparent), color-mix(in srgb, var(--sidebar) 72%, transparent));
+  --header-backdrop: saturate(180%) blur(20px);
+  --header-border: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --header-shadow: 0 1px 4px rgb(0 0 0 / 0.07);
+  --nav-background: linear-gradient(180deg, color-mix(in srgb, var(--sidebar), white 40%), var(--sidebar));
+  --card-border: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.07), 0 4px 14px rgb(0 0 0 / 0.06);
+  --dialog-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.2), 0 22px 60px rgb(0 0 0 / 0.35);
+  --button-background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--card), black 2%));
+  --button-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.14);
+  --button-weight: 500;
+  --primary-background: linear-gradient(180deg, color-mix(in srgb, var(--primary), white 10%), var(--primary));
+  --primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.28);
+  --field-background: var(--card);
+  --field-shadow: inset 0 1px 2px rgb(0 0 0 / 0.1);
+  --current-background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --current-foreground: var(--sidebar-foreground);
+  --current-icon: var(--sidebar-primary);
+  --current-shadow: none;
+  --current-weight: 600;
+  --tabs-background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --tab-selected-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.18);
+  --th-divider: inset 1px 0 0 var(--border);
+  --row-stripe: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+  --row-hover: color-mix(in srgb, var(--primary) 9%, transparent);
+  --focus-outline: 3px solid color-mix(in srgb, var(--ring) 85%, transparent);
+  --focus-offset: 0px;
 }
 
 .dark {
@@ -83,4 +127,16 @@
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: #3e3e42;
   --sidebar-ring: #4da3ff;
+  --page-background: linear-gradient(180deg, color-mix(in srgb, var(--background), white 4%), var(--background) 18rem) var(--background);
+  --nav-background: linear-gradient(180deg, color-mix(in srgb, var(--sidebar), white 4%), var(--sidebar));
+  --card-border: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.28);
+  --button-background: linear-gradient(180deg, color-mix(in srgb, var(--secondary), white 5%), var(--secondary));
+  --button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.45);
+  --primary-background: linear-gradient(180deg, color-mix(in srgb, var(--primary), white 12%), var(--primary));
+  --field-background: color-mix(in srgb, var(--background), black 8%);
+  --tab-selected-background: color-mix(in srgb, var(--secondary), white 16%);
+  --selected-background: #0a5cb8;
+  --selected-foreground: #ffffff;
+  --selected-dot: #ffffff;
 }

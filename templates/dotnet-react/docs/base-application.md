@@ -115,7 +115,7 @@ npm --prefix web run dev
 Then open the URL Vite prints (http://localhost:5173 by default). The page shows the API status
 from `GET /api/health`, inside the application's frame (`web/src/components/app-shell.tsx`: a side navigation that
 marks the current screen and a header with the screen's name and the colour choice; below 800 px the navigation is a row
-under the header, with nothing hidden). When the check fails, the page says which
+above the header, with nothing hidden). When the check fails, the page says which
 failure it was and what to do (an alert: "API unreachable" when the request does not arrive or the dev proxy finds no API,
 "API answered with an error (HTTP 500)" when the API answers and has failed); "Check again" shows progress, ignores a second
 press while it checks, and the result is announced in a polite status region. The page has a three-way colour choice

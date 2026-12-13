@@ -59,3 +59,12 @@ describe('the look', () => {
     expect(lines.filter((line) => literal.test(line))).toEqual([]);
   });
 });
+
+// The keyboard walks the page in the order of the document: the navigation, then the header. A narrow window draws them
+// in that order too (WCAG 2.4.3); at the side the navigation is still first, read from left to right.
+describe('the narrow layout', () => {
+  it('draws the navigation above the header, as the keyboard reaches them', () => {
+    const areas = readFileSync('src/look.css', 'utf8').match(/grid-template-areas:\s*'side'\s*'header'\s*'main'/);
+    expect(areas).not.toBeNull();
+  });
+});

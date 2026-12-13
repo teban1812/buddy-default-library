@@ -38,15 +38,15 @@
 }
 
 @layer components {
-  /* One column on a narrow window: header, navigation row, content. From 800 px the navigation is at the side. */
+  /* One column on a narrow window: navigation row, header, content, in the order the keyboard walks them. From 800 px the navigation is at the side. */
   .app-shell {
     display: grid;
     min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
-      'header'
       'side'
+      'header'
       'main';
     @apply bg-background text-foreground;
   }

@@ -79,7 +79,7 @@ function App() {
         <span className="empty-mark">
           <Inbox className="size-5" aria-hidden="true" />
         </span>
-        <h1 className="text-xl font-bold">Welcome</h1>
+        <h1>Welcome</h1>
         <p className="text-sm text-muted-foreground">The project's first screens will appear here.</p>
         {/* A polite status region: the result is read out when it changes (a failure has its own alert above). */}
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">

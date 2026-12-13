@@ -2,17 +2,28 @@
  * The application's look: the shell, cards, controls and messages, over the theme's variables (src/theme.css), so
  * replacing the theme repaints all of it. Components that a utility in the markup can still adjust. Replace this file
  * and the components' class names to give the project another layout.
+ *
+ * A theme says more than colour through its finishing variables (letter, corners, depth, page and header, the current
+ * item, buttons). Each is read with the fallback of a theme that does not name it.
  */
 :root {
-  /* Shadows are black at low opacity in every theme: they give depth and are not one of its colours. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px -8px rgb(0 0 0 / 0.18);
+  /* The shadow of a theme that names none: black at low opacity, so it gives depth and is not one of its colours. */
+  --shadow-card: 0 2px 8px rgb(0 0 0 / 0.07);
 }
 
 @layer base {
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading, var(--font-sans));
+    font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif));
+    font-size: var(--heading-size, 17px);
+    font-weight: var(--heading-weight, 700);
+    letter-spacing: var(--heading-tracking, normal);
+  }
+
+  h2,
+  h3 {
+    font-size: var(--subheading-size, 15px);
   }
 
   ::selection {
@@ -32,6 +43,12 @@
 }
 
 @layer components {
+  body {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: var(--text-size, 0.875rem);
+    background: var(--page-background, var(--background));
+  }
+
   /* One column on a narrow window: navigation row, header, content, in the order the keyboard walks them. From 800 px the navigation is at the side. */
   .app-shell {
     display: grid;
@@ -42,18 +59,36 @@
       'side'
       'header'
       'main';
-    @apply bg-background text-foreground;
+    @apply text-foreground;
   }
 
   .app-side {
     grid-area: side;
-    @apply flex flex-wrap items-center gap-2 border-b border-sidebar-border bg-sidebar px-4 py-2 text-sidebar-foreground;
+    @apply flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sidebar-foreground;
+    border-color: var(--sidebar-border, var(--border));
+    background: var(--nav-background, var(--sidebar, var(--card)));
+  }
+
+  .app-side :focus-visible {
+    outline-color: var(--sidebar-ring, var(--ring));
   }
 
   .app-bar {
     grid-area: header;
-    @apply sticky top-0 z-10 border-b border-border backdrop-blur-lg;
-    background: color-mix(in srgb, var(--card) 82%, transparent);
+    @apply sticky top-0 z-10 border-b;
+    border-color: var(--header-border, var(--border));
+    background: var(--background);
+    box-shadow: var(--header-shadow, none);
+    backdrop-filter: var(--header-backdrop, none);
+  }
+
+  /* The theme's header may be half transparent: what scrolls under it stays behind the page's opaque colour. */
+  .app-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--header-background, transparent);
   }
 
   .app-main {
@@ -76,7 +111,10 @@
   }
 
   .screen-title {
-    @apply text-[1.0625rem] font-bold tracking-tight;
+    font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif));
+    font-size: var(--heading-size, 17px);
+    font-weight: var(--heading-weight, 700);
+    letter-spacing: var(--heading-tracking, normal);
   }
 
   .brand {
@@ -84,7 +122,8 @@
   }
 
   .brand-mark {
-    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground;
+    @apply inline-flex size-7 shrink-0 items-center justify-center bg-sidebar-primary text-sidebar-primary-foreground;
+    border-radius: var(--mark-radius, calc(var(--radius, 0.5rem) * 0.75));
   }
 
   .nav-list {
@@ -98,15 +137,20 @@
   }
 
   .nav-item {
-    @apply flex min-h-9 items-center gap-2 rounded-md border border-transparent px-2 text-sm transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
-  }
-
-  .nav-item svg {
-    @apply text-sidebar-primary;
+    @apply flex min-h-9 items-center gap-2 px-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+    border-radius: var(--item-radius, var(--radius, 0.5rem));
+    transition: var(--control-transition, none);
   }
 
   .nav-item[aria-current='page'] {
-    @apply border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground;
+    background: var(--current-background, var(--sidebar-primary, var(--primary)));
+    color: var(--current-foreground, var(--sidebar-primary-foreground, var(--primary-foreground)));
+    box-shadow: var(--current-shadow, none);
+    font-weight: var(--current-weight, 600);
+  }
+
+  .nav-item[aria-current='page'] svg {
+    color: var(--current-icon, currentColor);
   }
 
   /* Who is signed in: at the end of the row, or at the bottom of the side navigation. */
@@ -125,12 +169,15 @@
   }
 
   .screen-center {
-    @apply flex min-h-screen items-center justify-center bg-background px-4 py-8;
+    @apply flex min-h-screen items-center justify-center px-4 py-8;
   }
 
   .card {
-    @apply rounded-lg border border-border bg-card text-card-foreground;
-    box-shadow: var(--shadow-card);
+    @apply border text-card-foreground;
+    border-color: var(--card-border, var(--border));
+    border-radius: var(--card-radius, var(--radius, 0.5rem));
+    background: var(--card-background, var(--card));
+    box-shadow: var(--card-shadow, var(--shadow-card));
   }
 
   .empty-mark {
@@ -139,19 +186,35 @@
 
   /* One button shape and height in the whole application. */
   .btn {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium whitespace-nowrap text-foreground transition-colors duration-150 enabled:hover:bg-accent enabled:hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 border border-input text-sm whitespace-nowrap text-foreground enabled:hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60;
+    min-height: var(--control-height, 2.25rem);
+    border-radius: var(--control-radius, var(--radius, 0.5rem));
+    padding-inline: var(--control-padding, 0.75rem);
+    background: var(--button-background, var(--background));
+    box-shadow: var(--button-shadow, none);
+    font-weight: var(--button-weight, 400);
+    transition: var(--control-transition, none);
+  }
+
+  .btn:enabled:hover {
+    background: var(--button-hover-background, var(--accent));
   }
 
   .btn-icon {
-    @apply size-9 px-0;
+    width: var(--control-height, 2.25rem);
+    height: var(--control-height, 2.25rem);
+    padding: 0;
   }
 
   .btn-primary {
-    @apply border-primary bg-primary font-semibold text-primary-foreground enabled:hover:text-primary-foreground;
+    @apply border-primary text-primary-foreground enabled:hover:text-primary-foreground;
+    background: var(--primary-background, var(--primary));
+    box-shadow: var(--primary-shadow, var(--button-shadow, none));
   }
 
   .btn-primary:enabled:hover {
-    background: color-mix(in srgb, var(--primary) 90%, var(--primary-foreground));
+    background: var(--primary-background, var(--primary));
+    filter: brightness(1.08);
   }
 
   .btn-link {
@@ -160,7 +223,13 @@
 
   /* 16 px on a narrow window, where a smaller field makes a phone zoom in. */
   .field {
-    @apply min-h-9 w-full rounded-md border border-input bg-card px-3 text-base text-foreground transition-colors duration-150 placeholder:text-muted-foreground enabled:hover:border-ring disabled:cursor-not-allowed disabled:opacity-60 md:text-sm;
+    @apply w-full border border-input text-base text-foreground placeholder:text-muted-foreground enabled:hover:border-ring disabled:cursor-not-allowed disabled:opacity-60 md:text-sm;
+    min-height: var(--control-height, 2.25rem);
+    border-radius: var(--control-radius, var(--radius, 0.5rem));
+    padding-inline: var(--control-padding, 0.75rem);
+    background: var(--field-background, var(--background));
+    box-shadow: var(--field-shadow, none);
+    transition: var(--control-transition, none);
   }
 
   .field[aria-invalid='true'] {
@@ -177,7 +246,7 @@
 
   .message {
     @apply flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-sm;
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--card-shadow, var(--shadow-card));
   }
 
   .message svg {
@@ -185,7 +254,8 @@
   }
 
   .message-error {
-    @apply border-destructive bg-card font-medium text-destructive;
+    @apply border-destructive font-medium text-destructive;
+    background: var(--card-background, var(--card));
   }
 
   .message-notice {

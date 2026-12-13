@@ -1,8 +1,8 @@
 /*
   The project's theme: shadcn's CSS variables, light in :root and dark in .dark.
   It is born as shadcn's neutral theme. Buddy replaces the content of this file with the theme the owner
-  chooses during discovery (a copy of one of docs/design/themes/*.css); edit the colours here, nothing else
-  reads them but src/index.css. Components use the names (bg-primary, text-foreground...), never a colour.
+  chooses during discovery (a copy of one of docs/design/themes/*.css); edit the colours and the finish here:
+  src/index.css maps the colours and src/look.css and the shared button read the finish. Components use the names (bg-primary, text-foreground...), never a colour.
 */
 :root {
   --radius: 0.625rem;
@@ -37,6 +37,40 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.63 0 0);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --heading-size: 18px;
+  --heading-weight: 600;
+  --heading-tracking: -0.022em;
+  --control-radius: 0.5rem;
+  --card-radius: 0.75rem;
+  --item-radius: 0.5rem;
+  --tab-radius: 0.375rem;
+  --mark-radius: 0.5rem;
+  --dialog-radius: 0.875rem;
+  --page-background: linear-gradient(180deg, transparent, var(--background) 44rem), conic-gradient(from 90deg at 1px 1px, transparent 90deg, color-mix(in srgb, var(--foreground) 2%, transparent) 0) -1px -1px / 32px 32px, var(--background);
+  --header-background: color-mix(in srgb, var(--card) 82%, transparent);
+  --header-backdrop: blur(12px);
+  --header-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --nav-background: var(--sidebar);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -14px rgb(0 0 0 / 0.14);
+  --dialog-shadow: 0 24px 56px -16px rgb(0 0 0 / 0.3);
+  --button-shadow: 0 1px 2px rgb(0 0 0 / 0.07);
+  --button-weight: 500;
+  --primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.2);
+  --field-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --current-background: var(--card);
+  --current-foreground: var(--sidebar-foreground);
+  --current-shadow: 0 0 0 1px var(--sidebar-border), 0 1px 3px rgb(0 0 0 / 0.08);
+  --current-weight: 600;
+  --selected-background: var(--secondary);
+  --selected-foreground: var(--secondary-foreground);
+  --selected-shadow: inset 2px 0 0 var(--primary);
+  --selected-dot: currentColor;
+  --row-hover: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --focus-outline: 2px solid var(--ring);
+  --focus-offset: 2px;
+  --control-transition: background-color 0.15s, box-shadow 0.15s;
 }
 
 .dark {
@@ -71,4 +105,9 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --destructive-foreground: #2a0000;
+  --page-background: linear-gradient(180deg, transparent, var(--background) 44rem), conic-gradient(from 90deg at 1px 1px, transparent 90deg, color-mix(in srgb, var(--foreground) 5%, transparent) 0) -1px -1px / 32px 32px, var(--background);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 28px -16px rgb(0 0 0 / 0.8);
+  --current-background: var(--sidebar-accent);
+  --dialog-shadow: 0 24px 56px -16px rgb(0 0 0 / 0.75);
 }

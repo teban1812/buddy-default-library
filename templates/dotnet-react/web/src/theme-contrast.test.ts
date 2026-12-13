@@ -82,8 +82,8 @@ describe('the colours a library theme writes', () => {
   })
 })
 
-// The outlined button paints its own dark background (dark:bg-input/30), which outranks a plain pressed fill:
-// without the dark variant the pressed choice showed dark text on a dark button.
+// The outlined button paints a background of its own, which must not win over the pressed fill: the pressed choice
+// once showed dark text on a dark button.
 describe('the pressed theme choice', () => {
   it('keeps the primary fill in dark mode, under the primary text colour', () => {
     const source = readFileSync('src/components/mode-toggle.tsx', 'utf8')

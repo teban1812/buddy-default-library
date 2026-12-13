@@ -130,6 +130,8 @@ the frame (`<AppShell title="...">`), gets its link in the navigation with `aria
 uses the same classes (`card`, `message`). To lay the application out another way, replace that file and the class
 names in `web/src/`.
 
+A theme says more than colour: the look reads its finishing variables (letter and headings, corners, depth, the page's background and the header, the side navigation and how the current item is marked, buttons and focus), under the names and with the fallbacks of Buddy's theme sample page, so pasting another theme changes those too; `web/src/theme-finish.test.ts` fails when one stops being read. The header sits on the page's opaque colour, so a theme that paints it half transparent keeps what scrolls under it out of sight. The shared button keeps its own solid focus ring in `--ring`; `--focus-outline` draws the focus of links. The template has no fields yet, so nothing reads the theme's `--field-background` and `--field-shadow`: a field the project adds should.
+
 ## Readable by default
 
 `web/src/theme-contrast.test.ts` measures the tokens of `web/src/theme.css` (jsdom cannot compute colours, so it reads

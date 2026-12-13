@@ -106,7 +106,7 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
           <div className="flex min-w-0 items-center gap-3">
             <BrandMark />
             <div>
-              <h1 ref={heading} tabIndex={-1} className="text-[1.0625rem] font-bold tracking-tight">{isSignUp ? 'Create account' : 'Sign in'}</h1>
+              <h1 ref={heading} tabIndex={-1}>{isSignUp ? 'Create account' : 'Sign in'}</h1>
               <p className="text-sm text-muted-foreground">buddy-app</p>
             </div>
           </div>

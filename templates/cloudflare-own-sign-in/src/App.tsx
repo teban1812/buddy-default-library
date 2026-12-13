@@ -30,7 +30,7 @@ function ConnectionProblem({ message, onTryAgain }: { message: string; onTryAgai
           <BrandMark />
           <span>buddy-app</span>
         </div>
-        <h1 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold">
+        <h1 ref={heading} tabIndex={-1} className="flex items-center gap-2">
           <span className="text-destructive">
             <Icon name="alert" />
           </span>
@@ -52,7 +52,7 @@ function Welcome({ user }: { user: AuthUser }) {
       <span className="empty-mark">
         <Icon name="inbox" />
       </span>
-      <h1 ref={heading} tabIndex={-1} className="max-w-full text-xl font-bold wrap-anywhere">
+      <h1 ref={heading} tabIndex={-1} className="max-w-full wrap-anywhere">
         Welcome, {user.name}
       </h1>
       <p className="text-sm text-muted-foreground">You are signed in. The project's first screens will appear here.</p>

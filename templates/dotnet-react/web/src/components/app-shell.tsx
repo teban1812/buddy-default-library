@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { House } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 import { ModeToggle } from '@/components/mode-toggle'
+import { NAVIGATION } from '@/navigation'
 
 interface AppShellProps {
   /** The screen's name, shown in the header bar. */
@@ -10,11 +11,12 @@ interface AppShellProps {
 }
 
 // The frame every screen lives in: the navigation with the application's name, and the header with the screen's
-// name and the colour choice. Its look is in src/look.css. The project adds its screens to the navigation, marking
-// the current one with aria-current="page".
+// name and the colour choice. Its look is in src/look.css, and src/navigation.ts says whether the navigation is at
+// the side or across the top. The project adds its screens to the navigation, marking the current one with
+// aria-current="page".
 export function AppShell({ title, children }: AppShellProps) {
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-navigation={NAVIGATION}>
       {/* DSN-16: the navigation and the header repeat on every screen, so a keyboard user can skip them. */}
       <a
         href="#main-content"

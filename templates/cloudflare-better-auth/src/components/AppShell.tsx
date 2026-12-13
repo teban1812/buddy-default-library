@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { AuthUser } from '../../functions/_lib/types.ts';
 import { BrandMark, Icon } from './Icon.tsx';
 import { ModeToggle } from './ModeToggle.tsx';
+import { NAVIGATION } from '../navigation.ts';
 
 interface AppShellProps {
   /** The screen's name, shown in the header bar. */
@@ -23,8 +24,9 @@ const initials = (name: string) =>
     .join('');
 
 // The frame every screen lives in: the navigation with the application's name and who is signed in, and the header
-// with the screen's name, the light/dark switch and the way out. Its look is in src/look.css. The project adds its
-// screens to the navigation, marking the current one with aria-current="page".
+// with the screen's name, the light/dark switch and the way out. Its look is in src/look.css, and src/navigation.ts
+// says whether the navigation is at the side or across the top. The project adds its screens to the navigation,
+// marking the current one with aria-current="page".
 export function AppShell({ title, user, onSignOut, children }: AppShellProps) {
   const [signingOut, setSigningOut] = useState(false);
 
@@ -38,7 +40,7 @@ export function AppShell({ title, user, onSignOut, children }: AppShellProps) {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-navigation={NAVIGATION}>
       {/* DSN-16: the navigation and the header repeat on every screen, so a keyboard user can skip them. */}
       <a
         href="#main-content"
@@ -59,7 +61,7 @@ export function AppShell({ title, user, onSignOut, children }: AppShellProps) {
             </a>
           </li>
         </ul>
-        <div className="side-user">
+        <div className="app-user">
           <span className="avatar" aria-hidden="true">
             {initials(user.name)}
           </span>

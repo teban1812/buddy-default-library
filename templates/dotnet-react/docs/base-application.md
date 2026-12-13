@@ -113,8 +113,8 @@ npm --prefix web run dev
 ```
 
 Then open the URL Vite prints (http://localhost:5173 by default). The page shows the API status
-from `GET /api/health`, inside the application's frame (`web/src/components/app-shell.tsx`: a side navigation that
-marks the current screen and a header with the screen's name and the colour choice; below 800 px the navigation is a row
+from `GET /api/health`, inside the application's frame (`web/src/components/app-shell.tsx`: a navigation that
+marks the current screen, at the side or across the top (see The navigation's shape), and a header with the screen's name and the colour choice; below 800 px the navigation is a row
 above the header, with nothing hidden). When the check fails, the page says which
 failure it was and what to do (an alert: "API unreachable" when the request does not arrive or the dev proxy finds no API,
 "API answered with an error (HTTP 500)" when the API answers and has failed); "Check again" shows progress, ignores a second
@@ -130,7 +130,11 @@ the frame (`<AppShell title="...">`), gets its link in the navigation with `aria
 uses the same classes (`card`, `message`). To lay the application out another way, replace that file and the class
 names in `web/src/`.
 
-A theme says more than colour: the look reads its finishing variables (letter and headings, corners, depth, the page's background and the header, the side navigation and how the current item is marked, buttons and focus), under the names and with the fallbacks of Buddy's theme sample page, so pasting another theme changes those too; `web/src/theme-finish.test.ts` fails when one stops being read. The header sits on the page's opaque colour, so a theme that paints it half transparent keeps what scrolls under it out of sight. The shared button keeps its own solid focus ring in `--ring`; `--focus-outline` draws the focus of links. The template has no fields yet, so nothing reads the theme's `--field-background` and `--field-shadow`: a field the project adds should.
+A theme says more than colour: the look reads its finishing variables (letter and headings, corners, depth, the page's background and the header, the navigation and how the current item is marked, buttons and focus), under the names and with the fallbacks of Buddy's theme sample page, so pasting another theme changes those too; `web/src/theme-finish.test.ts` fails when one stops being read. The header sits on the page's opaque colour, so a theme that paints it half transparent keeps what scrolls under it out of sight. The shared button keeps its own solid focus ring in `--ring`; `--focus-outline` draws the focus of links. The template has no fields yet, so nothing reads the theme's `--field-background` and `--field-shadow`: a field the project adds should.
+
+## The navigation's shape
+
+The navigation is at the side or in a top bar, one setting for the whole application: `NAVIGATION` in `web/src/navigation.ts`. `'side'`, as born, is a column at the left from 800 px wide; `'top'` is a bar across the top with no column, its links wrapping when they do not fit. Below 800 px both are a row above the header. The shape the owner chose at discovery, recorded in `docs/discovery/flows.md` under "Design", maps to it: "side navigation at the left" is `'side'`, "top bar only" is `'top'`. In either shape the current screen is marked, the page reads in the order it is seen, and the theme colours the navigation through its `--sidebar-*` variables and finish; its artwork at the foot of the navigation (`--nav-foot-art`) shows at the side only. `web/src/navigation.test.tsx` tests both shapes.
 
 ## Readable by default
 

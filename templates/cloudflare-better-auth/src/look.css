@@ -49,7 +49,8 @@
     background: var(--page-background, var(--background));
   }
 
-  /* One column on a narrow window: navigation row, header, content, in the order the keyboard walks them. From 800 px the navigation is at the side. */
+  /* One column: navigation row, header, content, in the order the keyboard walks them. That is the narrow window and,
+     at any width, the top shape; from 800 px the side shape (src/navigation.ts) puts the navigation in a column. */
   .app-shell {
     display: grid;
     min-height: 100vh;
@@ -97,7 +98,7 @@
   }
 
   @media (min-width: 800px) {
-    .app-shell {
+    .app-shell[data-navigation='side'] {
       grid-template-columns: 14rem minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       grid-template-areas:
@@ -105,8 +106,22 @@
         'side main';
     }
 
-    .app-side {
+    .app-shell[data-navigation='side'] .app-side {
       @apply sticky top-0 h-screen flex-col flex-nowrap items-stretch gap-3 overflow-y-auto border-r border-b-0 px-2.5 py-3;
+      /* The theme's artwork sits at the column's foot; the row has no room for it. */
+      background: var(--nav-foot-art, none) left bottom no-repeat, var(--nav-background, var(--sidebar, var(--card)));
+    }
+
+    /* The bar across the top starts and ends where the header and the content do (64rem, their widest). */
+    .app-shell[data-navigation='top'] .app-side {
+      padding-inline: max(1rem, calc((100% - 64rem) / 2 + 1rem));
+    }
+  }
+
+  /* No artwork under the links of someone who asked for plain, high-contrast screens. */
+  @media (forced-colors: active), (prefers-contrast: more) {
+    .app-shell[data-navigation='side'] .app-side {
+      background: var(--nav-background, var(--sidebar, var(--card)));
     }
   }
 
@@ -118,7 +133,8 @@
   }
 
   .brand {
-    @apply flex items-center gap-2 px-2 text-sm font-semibold;
+    /* A long application name wraps inside the navigation (DSN-5). */
+    @apply flex max-w-full min-w-0 items-center gap-2 px-2 text-sm font-semibold wrap-anywhere;
   }
 
   .brand-mark {
@@ -127,17 +143,17 @@
   }
 
   .nav-list {
-    @apply m-0 flex list-none flex-wrap gap-0.5 p-0;
+    @apply m-0 flex max-w-full min-w-0 list-none flex-wrap gap-0.5 p-0;
   }
 
   @media (min-width: 800px) {
-    .nav-list {
+    .app-shell[data-navigation='side'] .nav-list {
       @apply flex-col;
     }
   }
 
   .nav-item {
-    @apply flex min-h-9 items-center gap-2 px-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+    @apply flex min-h-9 max-w-full items-center gap-2 px-2 text-sm wrap-anywhere hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
     border-radius: var(--item-radius, var(--radius, 0.5rem));
     transition: var(--control-transition, none);
   }
@@ -154,12 +170,12 @@
   }
 
   /* Who is signed in: at the end of the row, or at the bottom of the side navigation. */
-  .side-user {
+  .app-user {
     @apply ml-auto flex max-w-full min-w-0 items-center gap-2 px-2;
   }
 
   @media (min-width: 800px) {
-    .side-user {
+    .app-shell[data-navigation='side'] .app-user {
       @apply mt-auto ml-0 py-1;
     }
   }

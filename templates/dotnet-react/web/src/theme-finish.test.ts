@@ -33,6 +33,7 @@ const FINISH: [name: string, fallback: string][] = [
   ['focus-outline', '3pxsolidvar(--ring)'],
   ['focus-offset', '1px'],
   ['nav-background', 'var(--sidebar,var(--card))'],
+  ['nav-foot-art', 'none'],
   ['mark-radius', 'calc(var(--radius,0.5rem)*0.75)'],
   ['item-radius', 'var(--radius,0.5rem)'],
   ['current-background', 'var(--sidebar-primary,var(--primary))'],

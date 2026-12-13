@@ -68,3 +68,14 @@ describe('the narrow layout', () => {
     expect(areas).not.toBeNull();
   });
 });
+
+// The side navigation draws its focus outline with its own ring colour (src/look.css).
+describe('the focus outline in the side navigation', () => {
+  for (const [mode, tokens] of Object.entries(themes)) {
+    it(`--sidebar-ring reaches 3:1 on --sidebar in ${mode}`, () => {
+      const surface = parseOklch(tokens.sidebar);
+      const ratio = contrast(over(parseOklch(tokens['sidebar-ring']), surface), surface);
+      expect(ratio, `--sidebar-ring on --sidebar: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+  }
+});

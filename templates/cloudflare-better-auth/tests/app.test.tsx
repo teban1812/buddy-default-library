@@ -104,6 +104,28 @@ describe('the application', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('admin@example.com');
   });
 
+  it('puts focus back on the first field after a sign-in the server refuses or cannot answer, and announces why (CRF-5)', async () => {
+    const server = fakeServer(json({ error: 'Sign in to see this information.' }, 401));
+    let reachable = true;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/auth/sign-in/email' && !reachable) throw new TypeError('Failed to fetch');
+      return server(input, init);
+    }));
+    render(<App />);
+
+    await userEvent.type(await screen.findByLabelText('Email'), 'admin@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+
+    reachable = false;
+    await userEvent.click(screen.getByLabelText('Password'));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/The server cannot be reached/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+  });
+
   it('refuses a protected page when signed out and explains why', async () => {
     window.history.replaceState({}, '', '/admin');
     vi.stubGlobal('fetch', fakeServer(json({ error: 'Sign in to see this information.' }, 401)));

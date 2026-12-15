@@ -83,6 +83,9 @@ export function SignIn({ onSignedIn, notice }: SignInProps) {
           : await signInWithEmail(trimmedEmail, password);
       onSignedIn(user);
     } catch (error) {
+      // A refusal or a failure of the server takes the person back to the first field, where the message is read
+      // (the button they pressed is unavailable while it is sent and would leave the focus nowhere).
+      (mode === 'sign-up' ? nameInput : emailInput).current?.focus();
       if (error instanceof SignInLocked) {
         lockout.start(error.retryAfter);
       } else if (error instanceof TypeError) {

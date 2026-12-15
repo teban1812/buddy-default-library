@@ -64,14 +64,19 @@ export function SignIn({ onSignedIn }: SignInProps) {
       const retryAfter = Number(response.headers.get('Retry-After'));
       if (response.status === 429 && retryAfter > 0) {
         lockout.start(trimmed, retryAfter);
+        emailInput.current?.focus();
         return;
       }
       if (!response.ok || !payload?.user) {
         setFormError(payload?.error ?? 'You could not be signed in. Check your details and try again.');
+        emailInput.current?.focus();
         return;
       }
       onSignedIn(payload.user);
     } catch {
+      // A refusal or a failure of the server takes the person back to the first field, where the message is read
+      // (the button they pressed is unavailable while it is sent and would leave the focus nowhere).
+      emailInput.current?.focus();
       setFormError('The server cannot be reached. Check your connection and try again.');
     } finally {
       setSubmitting(false);

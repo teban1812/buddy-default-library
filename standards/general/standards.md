@@ -14,6 +14,8 @@ Revised by the owner on 2026-11-30, after ApiSentinel-v2's QA and usability audi
 
 Added on 2026-12-15, not yet confirmed by the Standards Owner: SEC-11 (a template that locks an idle session warns before it locks) and CRF-5 (focus moves to the first field with a problem, or to the failed control, after a failed submit or action, and the failure is announced). Both are `must` and apply to screens; SEC-11 binds only a template that locks, so none is forced to add a lock.
 
+How a project meets CRF-1 and CRF-5 for failed saves and conflicts, and what SEC-11 asks, is explained with examples in the library's `docs/screen-patterns.md`.
+
 | Id | Zone | Rule | Applies when | Checked by | Prevents |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | QLT-1 | must | Every change of behaviour comes with tests. | always | program: the checkpoint's scan; reviewer | behaviour nobody can prove still works |

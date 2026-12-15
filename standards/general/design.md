@@ -6,6 +6,8 @@ set: general
 
 The library's design rules, whatever the stack. They are **evergreen**, like the general standards: the library owns them and the project keeps the version it pinned. Dev builds to them, the independent reviewer checks them, the usability audit measures against them and discovery reads them before the wireframes, exactly as any other standard (`must` is fixed unless the Product Owner departs from it with an ADR, `prefer` is the default, `free` is the builder's choice). A profile may add its own `design.md` for what is specific to its stack. The theme the owner chooses is a separate matter: these rules hold for whichever theme it is.
 
+DSN-10 (states), DSN-11 (actions) and DSN-12 (dialogs) are explained with an example each in the library's `docs/screen-patterns.md`.
+
 The accessibility rules follow WCAG 2.2 level AA; the criterion each one comes from is named in its row. A program checks what it can (axe, in the template's tests); the rest is the reviewer's, on the screen.
 
 Confirmed by the Standards Owner on 2026-11-25 (DSN-1 to DSN-8); DSN-9 to DSN-15 and the prototype rules added and confirmed the same day, from the rules an enterprise library had already drawn from its prototyping workshop and a real discovery.

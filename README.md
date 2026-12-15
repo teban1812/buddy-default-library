@@ -11,6 +11,8 @@ standards/
   <profile>/      the rules of one stack (born with the project), its own rows of the Definition of Done (definition-of-done.md, evergreen), the quality goals proposed for it (quality-goals.md, evergreen) and what a machine needs to build it (prerequisites.md, born with the project)
 templates/
   <profile>/      the application a new project starts from
+docs/
+  screen-patterns.md   four patterns for the first screens that save records: failure messages, two people on one record, one confirm-and-discard dialog, the states of a screen
 themes/           the colour themes the owner chooses from (contract 2; see Themes below)
 questions/        asked before a project is born (contract 2; none here yet)
 steps/            checklists drafted once per project (contract 2; none here yet)
@@ -77,6 +79,8 @@ A project born from the `dotnet-react` profile applies its theme in `web/src/the
 ## Design rules
 
 `standards/general/design.md` holds the library's design rules in the same table as any standard (contrast, keyboard, forms, target size, reflow, colour never the only signal, states, actions, dialogs, table semantics, page structure and exposed state are `must`; theme tokens, consistency, navigation, values in tables, fonts, the reason for an unavailable control and one primary action are `prefer`), each from a WCAG 2.2 criterion or a usability heuristic, and the rules for prototypes (believable sample data, every role the application has, the prototype's scaffolding set apart). A profile may add a `design.md` of its own. Dev, the reviewer, the usability audit and discovery read them as any standard. In the `dotnet-react` template, `src/App.a11y.test.tsx` runs axe-core over the rendered page in light and dark mode (in `cloudflare-own-sign-in` and `cloudflare-better-auth`, `tests/app.a11y.test.tsx` over the sign-in and the signed-in frame); jsdom cannot compute colours, so contrast stays the reviewer's in unit tests, except that `dotnet-react` (`web/src/theme-contrast.test.ts`), `cloudflare-better-auth` and `cloudflare-own-sign-in` also measure the border, focus-ring and outlined-button tokens of their theme at 3:1 (`tests/theme-contrast.test.ts` in the Cloudflare ones).
+
+How to build the first screens that save records is in [`docs/screen-patterns.md`](docs/screen-patterns.md): failure messages that say why and what to do, what happens when two people change the same record, one dialog for confirm and discard, and the five states of a screen (DSN-10 to DSN-12, CRF-1, CRF-5, SEC-11). It is a guide for a project starting out; it adds no rule and no component.
 
 ## Two kinds of standards
 
